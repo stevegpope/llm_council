@@ -1,0 +1,17 @@
+# Managed by LLM Council. Unticked models are commented out.
+
+gemini:gemini-4-hydrogen
+# gemini:gemini-3.1-pro-preview
+# gemini:gemini-3.1-pro-preview-customtools
+# gemini:gemini-2.5-pro
+openrouter:nvidia/nemotron-3.5-lightning
+# openrouter:mistralai/pixtral-large-2502
+# openrouter:qwen/qwen4-max
+# openrouter:moonshotai/kimi-k3.1-pro
+# nvidia:stepfun-ai/step-5-preview
+# nvidia:mistralai/mistral-large-4-1t-a52b
+nvidia:nvidia/nemotron-3-ultra-550b-a55b
+nvidia:poolside/laguna-xs-2.1
+nvidia:nvidia/nemotron-3.5-bolt-e4b
+# nvidia:moonshotai/kimi-k3.1-pro
+# nvidia:nvidia/nvclip

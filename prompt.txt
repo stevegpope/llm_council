@@ -1,0 +1,3 @@
+I have designed a custom 3D-printed PETG track and cover system for a local permanent outdoor light installer in Ottawa. Write a comprehensive business strategy and negotiation guide addressing the following points:
+1. Supplier Pricing & Pitch: How much should I charge this installer per foot/meter for my custom PETG track system to ensure a healthy profit margin while keeping it highly attractive to him? What is the best collaborative approach and psychological angle to use for this conversation?
+2. Profit Breakdown: Provide a clear breakdown of the estimated average profit per typical two-story residential install (150 linear feet) for both the installer (labor + upcharge) and myself (manufacturing profit), assuming a realistic production cost for FDM 3D printing.

@@ -76,6 +76,11 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
       throw new Error(`Request timed out after ${Math.ceil(timeoutMs / 1000)} seconds.`);
     }
     if (error instanceof TypeError) {
+      if (url.startsWith("https://integrate.api.nvidia.com/")) {
+        throw new Error(
+          "NVIDIA NIM did not return browser CORS headers; this static Pages app cannot call it without a proxy.",
+        );
+      }
       throw new Error(
         "Browser could not reach the provider (network or CORS restriction).",
       );

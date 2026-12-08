@@ -76,7 +76,9 @@ function renderProviders() {
     const status = document.createElement("span");
     status.className = "key-state";
     status.textContent = "Saved in this browser";
-    if (provider === "anthropic" || provider === "nvidia") {
+    if (provider === "nvidia") {
+      status.textContent = "NVIDIA blocks browser calls via CORS; no proxy is configured";
+    } else if (provider === "anthropic") {
       status.textContent += " · May block browser CORS";
     }
 
@@ -201,10 +203,19 @@ function renderRunResult(result) {
 
   let deselected = 0;
   for (const entry of entries) {
-    if (!entry.item?.error) continue;
+    if (!entry.item) continue;
     const option = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
       .find((checkbox) => modelSpecKey(checkbox.dataset.spec) === modelSpecKey(entry.spec));
-    if (option?.checked) {
+    if (!option) continue;
+    const row = option.closest(".model-option");
+    if (entry.item.error) {
+      row?.classList.add("failed");
+      if (row) row.title = "Last model call failed. See its result tab for details.";
+    } else {
+      row?.classList.remove("failed");
+      row?.removeAttribute("title");
+    }
+    if (entry.item.error && option.checked) {
       option.checked = false;
       deselected += 1;
     }

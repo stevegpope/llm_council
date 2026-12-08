@@ -88,6 +88,20 @@ test("a model without its provider key is returned as a model failure", async ()
   assert.match(result.results[0].error, /No API key configured for openrouter/);
 });
 
+test("NVIDIA browser failures explain the static Pages CORS limitation", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  try {
+    const result = await discoverProvider("nvidia", "test-key", 10, "catalog");
+    assert.match(result.error, /NVIDIA NIM did not return browser CORS headers/);
+    assert.match(result.error, /cannot call it without a proxy/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("missing OpenRouter text content returns a useful error", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({

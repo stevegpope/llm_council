@@ -85,8 +85,18 @@ button:disabled { opacity: .55; cursor: wait; }
   border: 1px solid #293242;
   border-radius: 7px;
 }
+.model-option.failed {
+  border-color: #a34350;
+  background: #271820;
+}
 .model-option input { width: auto; margin: 0; padding: 0; accent-color: #6d8fff; }
 .model-option span { overflow-wrap: anywhere; }
+.model-option.failed input { accent-color: #ff626f; }
+.model-option.failed span {
+  color: #ff8585;
+  text-decoration: line-through;
+  text-decoration-color: #ff626f;
+}
 .custom-model { margin-top: 8px; }
 .discovery-controls, .run-controls { margin-top: 12px; }
 .result {

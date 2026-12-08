@@ -66,9 +66,9 @@ Access; the app itself has no login backend.
 Because calls originate in the browser, each provider must allow CORS. Direct
 preflight checks succeeded for OpenAI, OpenRouter, Gemini, xAI, Mistral,
 DeepSeek, Groq, Together, and Perplexity. Anthropic and NVIDIA did not return
-the required allow-origin header in those checks and may be unavailable in
-this Functions-free setup; use a browser-accessible route such as OpenRouter
-for those models.
+the required allow-origin header in those checks. Browser code cannot bypass
+that restriction, and this app has no proxy; use a browser-accessible provider
+such as OpenRouter, or add a server-side proxy if those APIs are required.
 
 ## Host it online
 

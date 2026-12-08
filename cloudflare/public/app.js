@@ -6,6 +6,8 @@ import {
 
 const STORAGE_KEY = "llm-council-static-v1";
 const DEFAULT_PROMPT = "How many 'r's are in the word strawberry?";
+const DEFAULT_JUDGE = "Auto";
+const DEFAULT_TIMEOUT = 240;
 const $ = (id) => document.getElementById(id);
 
 function readSettings() {
@@ -17,14 +19,25 @@ function readSettings() {
         keys[provider] = saved.keys[provider];
       }
     }
+    const timeout = Number(saved.timeout);
     return {
       keys,
       prompt: typeof saved.prompt === "string" ? saved.prompt : DEFAULT_PROMPT,
       models: Array.isArray(saved.models) ? saved.models : [],
+      judge: typeof saved.judge === "string" ? saved.judge : DEFAULT_JUDGE,
+      timeout: Number.isInteger(timeout) && timeout >= 10 && timeout <= 600
+        ? timeout
+        : DEFAULT_TIMEOUT,
     };
   } catch {
     $("key-status").textContent = "Could not load saved settings from this browser.";
-    return { keys: {}, prompt: DEFAULT_PROMPT, models: [] };
+    return {
+      keys: {},
+      prompt: DEFAULT_PROMPT,
+      models: [],
+      judge: DEFAULT_JUDGE,
+      timeout: DEFAULT_TIMEOUT,
+    };
   }
 }
 
@@ -104,11 +117,12 @@ function updateModelCount() {
   settings.models = options.map((option) => ({
     spec: option.dataset.spec,
     checked: option.checked,
+    failed: option.closest(".model-option")?.classList.contains("failed") || false,
   }));
   saveSettings();
 }
 
-function addModelOption(spec, checked = selectedSpecs().length < 12) {
+function addModelOption(spec, checked = selectedSpecs().length < 12, failed = false) {
   const cleanSpec = spec.trim();
   if (!cleanSpec) return;
   const options = [...$("model-options").querySelectorAll('input[type="checkbox"]')];
@@ -119,6 +133,10 @@ function addModelOption(spec, checked = selectedSpecs().length < 12) {
 
   const label = document.createElement("label");
   label.className = "model-option";
+  if (failed) {
+    label.classList.add("failed");
+    label.title = "Last model call failed. See its result tab for details.";
+  }
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
   checkbox.checked = checked;
@@ -194,33 +212,39 @@ function renderRunResult(result) {
   tabs.setAttribute("aria-label", "Run results");
   const panels = document.createElement("div");
   panels.className = "result-panels";
-  const entries = (result.results || []).map((item) => ({
-    label: item.error ? `${item.spec} · failed` : item.spec,
-    spec: item.spec,
-    item,
-  }));
-  entries.push({ label: "Consensus", consensus: true });
+  const entries = [
+    { label: "Consensus", consensus: true },
+    ...(result.results || []).map((item) => ({
+      label: item.error ? `${item.spec} · failed` : item.spec,
+      spec: item.spec,
+      item,
+    })),
+  ];
 
   let deselected = 0;
+  let modelStateChanged = false;
   for (const entry of entries) {
     if (!entry.item) continue;
     const option = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
       .find((checkbox) => modelSpecKey(checkbox.dataset.spec) === modelSpecKey(entry.spec));
     if (!option) continue;
     const row = option.closest(".model-option");
-    if (entry.item.error) {
+    const failed = Boolean(entry.item.error);
+    if (row && row.classList.contains("failed") !== failed) modelStateChanged = true;
+    if (failed) {
       row?.classList.add("failed");
       if (row) row.title = "Last model call failed. See its result tab for details.";
     } else {
       row?.classList.remove("failed");
       row?.removeAttribute("title");
     }
-    if (entry.item.error && option.checked) {
+    if (failed && option.checked) {
       option.checked = false;
       deselected += 1;
+      modelStateChanged = true;
     }
   }
-  if (deselected) updateModelCount();
+  if (modelStateChanged) updateModelCount();
 
   const activateTab = (activeIndex) => {
     [...tabs.children].forEach((tab, index) => {
@@ -236,7 +260,7 @@ function renderRunResult(result) {
     const panelId = `result-panel-${index}`;
     const tabId = `result-tab-${index}`;
     tab.type = "button";
-    tab.className = "result-tab";
+    tab.className = entry.consensus ? "result-tab consensus-tab" : "result-tab";
     tab.id = tabId;
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-controls", panelId);
@@ -256,7 +280,9 @@ function renderRunResult(result) {
       tabs.children[nextIndex].focus();
     });
 
-    panel.className = "result-panel";
+    panel.className = entry.consensus
+      ? "result-panel consensus-panel"
+      : "result-panel";
     panel.id = panelId;
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", tabId);
@@ -329,8 +355,12 @@ for (const provider of PROVIDERS) {
   $("key-provider").append(option);
 }
 $("prompt").value = settings.prompt;
+$("judge").value = settings.judge;
+$("timeout").value = String(settings.timeout);
 for (const model of settings.models) {
-  if (model && typeof model.spec === "string") addModelOption(model.spec, model.checked !== false);
+  if (model && typeof model.spec === "string") {
+    addModelOption(model.spec, model.checked !== false, model.failed === true);
+  }
 }
 
 $("add-key").addEventListener("click", () => {
@@ -348,6 +378,24 @@ $("add-key").addEventListener("click", () => {
 $("prompt").addEventListener("change", () => {
   settings.prompt = $("prompt").value;
   saveSettings("Prompt saved in this browser.");
+});
+$("judge").addEventListener("input", () => {
+  settings.judge = $("judge").value;
+  saveSettings("Judge saved in this browser.");
+});
+$("timeout").addEventListener("input", () => {
+  const timeout = Number($("timeout").value);
+  if (Number.isInteger(timeout) && timeout >= 10 && timeout <= 600) {
+    settings.timeout = timeout;
+    saveSettings("Timeout saved in this browser.");
+  }
+});
+$("timeout").addEventListener("change", () => {
+  const timeout = Number($("timeout").value);
+  if (!Number.isInteger(timeout) || timeout < 10 || timeout > 600) {
+    $("timeout").value = String(settings.timeout);
+    $("run-status").textContent = "Timeout must be between 10 and 600 seconds.";
+  }
 });
 $("add-model").addEventListener("click", () => {
   const spec = $("custom-model").value.trim();

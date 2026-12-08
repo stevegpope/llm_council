@@ -44,8 +44,8 @@ browser to the provider APIs.
 Discovery defaults to adding up to 10 models per provider to the model list;
 the first 12 overall are selected. Live testing can verify more candidates
 than it adds, but all 10 listed candidates remain available. Run responses
-appear in per-model tabs alongside a consensus tab, and failed models are
-automatically deselected.
+appear in a wrapping model selector with Consensus as the prominent default
+view; failed models are automatically deselected and remembered.
 
 For a Git-connected Pages project, use the repository root, no build command,
 and `cloudflare/public` as the build output directory. Alternatively, deploy
@@ -57,11 +57,12 @@ npx wrangler pages deploy cloudflare/public --project-name llm-council-static
 
 For local preview, run `npx wrangler pages dev cloudflare/public`.
 
-Provider keys, prompt, and model selections are saved in that browser's
-`localStorage`; they are not sent to an LLM Council server. Local storage is
-not encrypted, so use only a browser profile you control and clear saved data
-when finished. You can optionally protect the Pages site with Cloudflare
-Access; the app itself has no login backend.
+Provider keys, prompt, model selections (including failed-model markers),
+judge, and timeout are saved in that browser's `localStorage`; they are not
+sent to an LLM Council server. Local storage is not encrypted, so use only a
+browser profile you control and clear saved data when finished. You can
+optionally protect the Pages site with Cloudflare Access; the app itself has
+no login backend.
 
 Because calls originate in the browser, each provider must allow CORS. Direct
 preflight checks succeeded for OpenAI, OpenRouter, Gemini, xAI, Mistral,

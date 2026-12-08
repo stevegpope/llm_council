@@ -1,20 +1,4 @@
-The most reliable way to migrate non‑technical clients to a free **Cloudflare Pages** site that they can edit with the free **builder.io** visual builder is to treat the client as the **owner of all production accounts** (Builder.io, Cloudflare, and the GitHub repository) while you act only as an **administrative helper**:
+I am starting a business called Clean Break to move static client websites off expensive hosting and onto CloudFlare Pages (for non-technical people). I offer an optional service where I move their domain name as well to CloudFlare. I plan to ask them to create a builder.io account of their own (non-negotiable), which will connect to a github repo (negotiable). That repo will auto-merge PRs which then get deployed to CloudFlare Pages.
 
-1. **Client‑owned accounts** – The client creates (or you help them create) a free **Builder.io** space, a free **GitHub** repository (private), and a free **Cloudflare** account.  
-2. **Your privileged access** – You are added as an **admin / collaborator** to the client’s Builder.io space, the client’s GitHub repo, and the client’s Cloudflare account. This gives you full control over the code, DNS, SSL, and the Pages build pipeline without ever needing to pay for client seats.  
-3. **Zero‑touch workflow** –  
-   * The client logs into Builder.io, makes visual edits, and clicks **Publish**.  
-   * Builder.io automatically pushes a commit to the client’s GitHub repo (or triggers a webhook).  
-   * A **GitHub Action** (or Cloudflare Pages “Deploy Hook”) builds the site and publishes it to Cloudflare Pages – the client never sees Git, the terminal, or DNS settings.  
-4. **Domain handling** –  
-   * The client keeps ownership of the domain registrar.  
-   * For a **hosting‑only move** you change the domain’s **nameservers** (or add a CNAME/ALIAS) to point at Cloudflare; you do this via delegate access or a one‑time client‑approved step.  
-   * For a **full domain + hosting move** you either (a) transfer the domain to Cloudflare Registrar (client pays wholesale cost) or (b) keep the existing registrar and have the client change the nameservers to Cloudflare’s (you provide step‑by‑step screenshots).  
-5. **Cost‑free** – All services stay within the free tiers:  
-   * Cloudflare Pages (free static‑site hosting, CDN, SSL).  
-   * GitHub private repos (free).  
-   * Builder.io free space (1 project, ~1,000 edits/month).  
-   * Cloudflare DNS and SSL are free.  
-
-####
-Given this is my plan, can I create an alias for my email to use to set them up, like info+companyname@cleanbreakweb.ca? Then I can transfer ownership to them somehow
+Questions:
+- Can I create a one-click "migration wizard" for the client that can help him create his CloudFlare, GitHub, and Builder.io accounts with an empty site repo and me added as admin?

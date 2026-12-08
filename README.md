@@ -70,6 +70,8 @@ DeepSeek, Groq, Together, and Perplexity. Anthropic and NVIDIA did not return
 the required allow-origin header in those checks. Browser code cannot bypass
 that restriction, and this app has no proxy; use a browser-accessible provider
 such as OpenRouter, or add a server-side proxy if those APIs are required.
+The desktop and FastAPI server versions call providers server-side, so NVIDIA
+discovery works there without browser CORS restrictions.
 
 ## Host it online
 

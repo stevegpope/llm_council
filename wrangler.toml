@@ -1,0 +1,3 @@
+name = "llm-council-static"
+pages_build_output_dir = "./cloudflare/public"
+compatibility_date = "2026-12-08"

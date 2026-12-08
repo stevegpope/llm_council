@@ -1,0 +1,8 @@
+{
+  "name": "llm-council-static",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:static": "node --test cloudflare/tests/app-core.test.js"
+  }
+}

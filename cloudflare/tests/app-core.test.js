@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  discoverProvider,
+  orderedCandidates,
+  queryModel,
+  rankModels,
+} from "../public/app-core.js";
+
+test("OpenRouter ranking keeps free routes and prefers newest model IDs", () => {
+  const ranked = rankModels("openrouter", [
+    { id: "qwen/qwen3:free", created: 1 },
+    { id: "google/gemini-3.1-pro-preview", created: 2 },
+    { id: "vendor/embedding-model", created: 3 },
+  ]);
+  assert.deepEqual(ranked, [
+    "google/gemini-3.1-pro-preview",
+    "qwen/qwen3:free",
+  ]);
+});
+
+test("small models remain after regular model candidates", () => {
+  assert.deepEqual(
+    orderedCandidates("gemini", ["gemini-4-flash", "gemini-3.1-pro-preview"]),
+    ["gemini-3.1-pro-preview", "gemini-4-flash"],
+  );
+});
+
+test("catalog discovery uses the provider catalog without generation calls", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), method: options.method || "GET" });
+    return new Response(JSON.stringify({
+      data: [
+        { id: "google/gemini-3.1-pro-preview", created: 20 },
+        { id: "qwen/qwen3:free", created: 10 },
+      ],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const result = await discoverProvider("openrouter", "test-key", 1, "catalog");
+    assert.deepEqual(result.picks, ["google/gemini-3.1-pro-preview"]);
+    assert.equal(result.verification, "catalog");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "GET");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("missing OpenRouter text content returns a useful error", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{
+      message: { content: null },
+      finish_reason: "tool_calls",
+    }],
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    await assert.rejects(
+      queryModel(
+        "openrouter",
+        "~recursive/flint-latest:free",
+        "test-key",
+        "Reply OK",
+      ),
+      /no text content \(finish_reason=tool_calls\)/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

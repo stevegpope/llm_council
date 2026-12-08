@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Council</title>
+  <style>
+    :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; background: #10141c; color: #e7edf7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 18px max(20px, calc((100% - 1120px) / 2)); border-bottom: 1px solid #293242; background: #171d28; }
+    h1 { margin: 0; font-size: 21px; letter-spacing: .2px; }
+    main { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
+    .card { background: #171d28; border: 1px solid #293242; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    h2 { font-size: 17px; margin: 0 0 14px; }
+    label { display: block; font-size: 13px; color: #aebbd0; margin: 12px 0 5px; }
+    input, textarea, select { font: inherit; color: inherit; background: #0e131b; border: 1px solid #344155; border-radius: 7px; padding: 9px 10px; }
+    input:focus, textarea:focus { outline: 2px solid #6d8fff; border-color: transparent; }
+    input[type=password], input[type=text], textarea { width: 100%; }
+    textarea { min-height: 100px; resize: vertical; }
+    #prompt { min-height: 145px; }
+    button { font: inherit; cursor: pointer; color: #f5f7fb; background: #315ed0; border: 0; border-radius: 7px; padding: 9px 14px; }
+    button:hover { background: #3e6ee9; }
+    button.secondary { background: #29364a; }
+    button.secondary:hover { background: #35445c; }
+    button.danger { background: #612e39; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .hidden { display: none !important; }
+    .muted, .hint { color: #9aa8bd; font-size: 13px; }
+    .notice { min-height: 22px; color: #ffcf70; margin-top: 8px; }
+    .provider-row { display: grid; grid-template-columns: 130px 1fr auto auto; gap: 9px; align-items: center; margin: 8px 0; }
+    .provider-name { text-transform: capitalize; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .toolbar label { margin: 0; }
+    .toolbar input[type=number] { width: 82px; }
+    .toolbar input[type=text] { width: 220px; }
+    #model-options { display: grid; gap: 6px; max-height: 260px; overflow: auto; margin: 8px 0; }
+    .model-option { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 9px; border: 1px solid #293242; border-radius: 7px; }
+    .model-option input { width: auto; margin: 0; padding: 0; accent-color: #6d8fff; }
+    .model-option span { overflow-wrap: anywhere; }
+    .progress-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    progress { width: min(260px, 100%); height: 12px; accent-color: #6d8fff; }
+    #events, #discoveries { display: grid; gap: 8px; }
+    .event, .discovery { padding: 10px 12px; border-radius: 7px; background: #0e131b; border: 1px solid #293242; overflow-wrap: anywhere; }
+    .event pre { white-space: pre-wrap; margin: 8px 0 0; max-height: 380px; overflow: auto; font: 13px/1.5 ui-monospace, monospace; }
+    .discovery { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .discovery .name { flex: 1 1 280px; overflow-wrap: anywhere; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    #login { max-width: 420px; margin: 10vh auto; }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .provider-row { grid-template-columns: 90px 1fr auto; }
+      .provider-row .key-status { grid-column: 2; }
+      header { padding: 15px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LLM Council</h1>
+    <button id="logout" class="secondary hidden">Sign out</button>
+  </header>
+  <main>
+    <section id="login" class="card">
+      <h2>Sign in</h2>
+      <p class="muted">Enter the web password configured by the server owner.</p>
+      <form id="login-form">
+        <label for="password">Web password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <p><button type="submit">Continue</button></p>
+      </form>
+      <div id="login-message" class="notice" role="status"></div>
+    </section>
+
+    <section id="workspace" class="hidden">
+      <div class="card">
+        <h2>Provider API keys</h2>
+        <p class="hint">Keys stay in server memory for this sign-in session only. They are never sent back to this page or saved to disk. Sessions expire after 12 hours of inactivity. Blank fields leave saved keys unchanged.</p>
+        <div id="providers"></div>
+        <button id="save-keys">Save entered keys</button>
+        <span id="key-message" class="notice" role="status"></span>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Prompt and models</h2>
+          <label for="prompt">Prompt</label>
+          <textarea id="prompt">How many 'r's are in the word strawberry?</textarea>
+          <label>Models to run</label>
+          <div id="model-options" role="group" aria-label="Select models">
+            <p class="muted" id="model-empty">Discover models or add a model spec below.</p>
+          </div>
+          <div class="toolbar" style="margin-top:8px">
+            <label for="custom-model">Add model spec</label>
+            <input id="custom-model" type="text" placeholder="provider:model">
+            <button id="add-model" type="button" class="secondary">Add</button>
+          </div>
+          <p id="model-count" class="muted" role="status">0 models selected</p>
+          <div class="toolbar" style="margin-top:12px">
+            <label for="judge">Judge</label>
+            <input id="judge" type="text" value="Auto" aria-label="Judge model or Auto">
+            <label for="timeout">Timeout</label>
+            <input id="timeout" type="number" value="240" min="10" max="600">
+            <label for="concurrency">Parallel</label>
+            <input id="concurrency" type="number" value="4" min="1" max="8">
+            <button id="run">Run council</button>
+          </div>
+          <div id="run-message" class="notice" role="status"></div>
+        </div>
+        <div class="card">
+          <h2>Discover models</h2>
+          <p class="hint">Checks providers for this session's configured keys. Catalog validation uses no generation calls; a live test uses at most 8 output tokens.</p>
+          <div class="toolbar">
+            <label for="per-provider">Picks per provider</label>
+            <input id="per-provider" type="number" value="1" min="1" max="12">
+            <label for="verify-mode">Validation</label>
+            <select id="verify-mode">
+              <option value="catalog" selected>Catalog only (no generation charge)</option>
+              <option value="test">Live test call (may incur a small charge)</option>
+              <option value="off">Rank only (no validation)</option>
+            </select>
+            <button id="discover" class="secondary">Discover</button>
+          </div>
+          <div class="progress-line">
+            <progress id="discover-bar" max="100" value="0" aria-label="Discovery progress"></progress>
+            <span id="discover-progress" class="muted" role="status">Ready</span>
+          </div>
+          <div id="discoveries" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Run output</h2>
+        <div id="events" aria-live="polite"><div class="muted">Run a council to see progress and responses.</div></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+      return data;
+    }
+
+    function showWorkspace(show) {
+      $("login").classList.toggle("hidden", show);
+      $("workspace").classList.toggle("hidden", !show);
+      $("logout").classList.toggle("hidden", !show);
+    }
+
+    function showProviders(data) {
+      const root = $("providers");
+      root.replaceChildren();
+      for (const provider of data.providers) {
+        const row = document.createElement("div");
+        row.className = "provider-row";
+        const name = document.createElement("strong");
+        name.className = "provider-name";
+        name.textContent = provider;
+        const input = document.createElement("input");
+        input.type = "password";
+        input.autocomplete = "new-password";
+        input.placeholder = "Paste API key";
+        input.dataset.provider = provider;
+        const status = document.createElement("span");
+        status.className = "key-status muted";
+        status.textContent = data.configured.includes(provider) ? "Configured" : "Not set";
+        const clear = document.createElement("button");
+        clear.type = "button";
+        clear.className = "danger";
+        clear.textContent = "Clear";
+        clear.disabled = !data.configured.includes(provider);
+        clear.addEventListener("click", async () => {
+          try {
+            const result = await api(`/api/keys/${encodeURIComponent(provider)}`, { method: "DELETE" });
+            status.textContent = result.configured.includes(provider) ? "Configured" : "Not set";
+            clear.disabled = !result.configured.includes(provider);
+          } catch (error) { $("key-message").textContent = error.message; }
+        });
+        row.append(name, input, status, clear);
+        root.append(row);
+      }
+    }
+
+    async function refreshSession() {
+      const data = await api("/api/session");
+      showWorkspace(true);
+      showProviders(data);
+    }
+
+    $("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      $("login-message").textContent = "";
+      try {
+        await api("/api/login", {
+          method: "POST",
+          body: JSON.stringify({ password: $("password").value }),
+        });
+        $("password").value = "";
+        await refreshSession();
+      } catch (error) { $("login-message").textContent = error.message; }
+    });
+
+    $("save-keys").addEventListener("click", async () => {
+      const keys = {};
+      document.querySelectorAll("[data-provider]").forEach((input) => {
+        if (input.value.trim()) keys[input.dataset.provider] = input.value.trim();
+      });
+      try {
+        const data = await api("/api/keys", {
+          method: "POST",
+          body: JSON.stringify({ keys }),
+        });
+        document.querySelectorAll("[data-provider]").forEach((input) => {
+          const configured = data.configured.includes(input.dataset.provider);
+          input.value = "";
+          input.parentElement.querySelector(".key-status").textContent = configured ? "Configured" : "Not set";
+          input.parentElement.querySelector("button").disabled = !configured;
+        });
+        $("key-message").textContent = "Keys saved in this session.";
+      } catch (error) { $("key-message").textContent = error.message; }
+    });
+
+    $("logout").addEventListener("click", async () => {
+      try { await api("/api/logout", { method: "POST" }); } catch (_) {}
+      showWorkspace(false);
+    });
+
+    function addEvent(title, detail = "") {
+      const item = document.createElement("div");
+      item.className = "event";
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      item.append(heading);
+      if (detail) {
+        const body = document.createElement("pre");
+        body.textContent = detail;
+        item.append(body);
+      }
+      $("events").append(item);
+      item.scrollIntoView({ block: "nearest" });
+    }
+
+    function updateModelCount() {
+      const options = [...$("model-options").querySelectorAll("input[type=checkbox]")];
+      const selected = options.filter((option) => option.checked).length;
+      $("model-count").textContent = `${selected} of ${options.length} models selected`;
+    }
+
+    function addModelOption(spec) {
+      const cleanSpec = spec.trim();
+      if (!cleanSpec) return;
+      const options = [...$("model-options").querySelectorAll("input[type=checkbox]")];
+      if (options.some((option) => option.dataset.spec === cleanSpec)) return;
+
+      $("model-empty")?.remove();
+      const label = document.createElement("label");
+      label.className = "model-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = true;
+      checkbox.dataset.spec = cleanSpec;
+      checkbox.addEventListener("change", updateModelCount);
+      const name = document.createElement("span");
+      name.textContent = cleanSpec;
+      label.append(checkbox, name);
+      $("model-options").append(label);
+      updateModelCount();
+    }
+
+    $("add-model").addEventListener("click", () => {
+      const spec = $("custom-model").value.trim();
+      if (!spec.includes(":")) {
+        $("run-message").textContent = "Enter a model spec in provider:model format.";
+        return;
+      }
+      addModelOption(spec);
+      $("custom-model").value = "";
+      $("run-message").textContent = "";
+    });
+
+    function handleEvent(event) {
+      const d = event;
+      if (d.kind === "model_done") addEvent(`✓ ${d.spec} (${Number(d.secs).toFixed(1)}s)`, d.text);
+      else if (d.kind === "consensus") addEvent(`Consensus · ${d.judge}`, d.text);
+      else if (d.kind === "model_fail" || d.kind === "judge_fail" || d.kind === "model_skip") {
+        addEvent(`! ${d.spec || d.judge || "Model"}: ${d.msg}`);
+      } else if (d.kind === "consensus_fail") addEvent("Consensus failed", d.msg);
+      else if (d.kind === "model_start") addEvent(`Running ${d.spec}…`);
+      else if (d.kind === "judge_start") addEvent(`Preparing consensus with ${d.judge}…`);
+      else if (d.kind === "log") addEvent(d.msg);
+    }
+
+    $("run").addEventListener("click", async () => {
+      const specs = [...$("model-options").querySelectorAll("input[type=checkbox]:checked")]
+        .map((option) => option.dataset.spec);
+      $("run-message").textContent = "";
+      if (!specs.length) {
+        $("run-message").textContent = "Select at least one model to run.";
+        return;
+      }
+      $("events").replaceChildren();
+      try {
+        const result = await api("/api/run", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt: $("prompt").value,
+            models: specs,
+            judge: $("judge").value,
+            timeout: Number($("timeout").value),
+            concurrency: Number($("concurrency").value),
+          }),
+        });
+        $("run").disabled = true;
+        let cursor = 0;
+        async function poll() {
+          try {
+            const state = await api(`/api/jobs/${encodeURIComponent(result.job_id)}?after=${cursor}`);
+            for (const item of state.events) handleEvent(item);
+            cursor = state.next;
+            if (state.done) {
+              $("run").disabled = false;
+              $("run-message").textContent = "Run complete.";
+            } else {
+              setTimeout(poll, 800);
+            }
+          } catch (error) {
+            $("run").disabled = false;
+            $("run-message").textContent = error.message;
+          }
+        }
+        poll();
+      } catch (error) { $("run-message").textContent = error.message; }
+    });
+
+    function renderDiscoveryResult(result) {
+      const card = document.createElement("div");
+      card.className = "discovery";
+      const title = document.createElement("strong");
+      title.className = "name";
+      const pickLabel = result.verification === "catalog"
+        ? "catalog-listed picks"
+        : result.verification === "test" ? "test-verified picks" : "ranked picks";
+      title.textContent = `${result.provider}: ${result.error || (result.picks.length ? pickLabel : "no picks")}`;
+      card.append(title);
+      for (const model of result.picks) {
+        addModelOption(`${result.provider}:${model}`);
+      }
+      const detail = document.createElement("span");
+      detail.className = "muted";
+      detail.textContent = (result.notes || []).join(" · ");
+      if (detail.textContent) card.append(detail);
+      $("discoveries").append(card);
+    }
+
+    $("discover").addEventListener("click", async () => {
+      const button = $("discover");
+      const root = $("discoveries");
+      const bar = $("discover-bar");
+      const status = $("discover-progress");
+      button.disabled = true;
+      root.replaceChildren();
+      bar.value = 0;
+      status.textContent = "Starting discovery…";
+      try {
+        const started = await api("/api/discover", {
+          method: "POST",
+          body: JSON.stringify({
+            per_provider: Number($("per-provider").value),
+            verify: $("verify-mode").value === "test",
+            verify_mode: $("verify-mode").value,
+          }),
+        });
+        const progress = {
+          providersTotal: started.providers_total,
+          providersDone: 0,
+          modelsFound: 0,
+          modelsLoaded: 0,
+          checksTotal: 0,
+          checksDone: 0,
+          currentModel: "",
+        };
+        let cursor = 0;
+        function updateProgress() {
+          const pct = progress.checksTotal
+            ? Math.floor(progress.checksDone / progress.checksTotal * 100)
+            : Math.floor(progress.providersDone / progress.providersTotal * 100);
+          bar.value = Math.min(99, pct);
+          status.textContent =
+            `Providers ${progress.providersDone}/${progress.providersTotal} complete · ` +
+            `Models ${progress.modelsLoaded}/${progress.modelsFound} loaded · ` +
+            `Checks ${progress.checksDone}/${progress.checksTotal} complete` +
+            (progress.currentModel ? ` · ${progress.currentModel}` : "");
+        }
+        async function poll() {
+          try {
+            const state = await api(`/api/jobs/${encodeURIComponent(started.job_id)}?after=${cursor}`);
+            for (const item of state.events) {
+              if (item.kind === "discover_progress") {
+                if (item.event === "provider_started") {
+                  status.textContent = `Fetching ${item.provider} catalog…`;
+                } else if (item.event === "provider_ready") {
+                  progress.modelsFound += item.models;
+                  progress.modelsLoaded += item.models;
+                  progress.checksTotal += item.checks;
+                  status.textContent =
+                    `${item.provider}: found ${item.models} models; preparing checks…`;
+                } else if (item.event === "candidate_done") {
+                  progress.checksDone += 1;
+                  progress.currentModel = `${item.provider}:${item.model}`;
+                } else if (item.event === "provider_done") {
+                  progress.checksTotal -= item.checks - item.attempted;
+                  progress.providersDone += 1;
+                }
+                updateProgress();
+              } else if (item.kind === "discover_result") {
+                renderDiscoveryResult(item.result);
+              } else if (item.kind === "log") {
+                status.textContent = item.msg;
+              }
+            }
+            cursor = state.next;
+            if (state.done) {
+              bar.value = 100;
+              status.textContent =
+                `Discovery complete · ${progress.modelsLoaded}/${progress.modelsFound} models loaded · ` +
+                `${progress.checksDone}/${progress.checksTotal} checks · ` +
+                `${progress.providersDone}/${progress.providersTotal} providers`;
+              button.disabled = false;
+            } else {
+              setTimeout(poll, 500);
+            }
+          } catch (error) {
+            status.textContent = error.message;
+            button.disabled = false;
+          }
+        }
+        poll();
+      } catch (error) {
+        status.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+
+    refreshSession().catch(() => showWorkspace(false));
+  </script>
+</body>
+</html>

@@ -4,12 +4,18 @@ Keys are read from the environment. For each provider the first variable that
 is set wins, e.g. GEMINI_KEY, then GEMINI_API_KEY.
 """
 import asyncio
+from contextlib import contextmanager
+from contextvars import ContextVar
 import os
 import re
+from collections.abc import Iterator, Mapping
 
 import sys
 
 import httpx
+
+_KEY_SCOPE: ContextVar[dict[str, str] | None] = ContextVar("provider_key_scope",
+                                                          default=None)
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -64,10 +70,25 @@ DEFAULT_MODELS = {
 ANTHROPIC_MAX_TOKENS = 8192
 RETRY_STATUS = {429, 500, 502, 503, 504}
 # 429s that retrying cannot fix (account out of money)
-NO_RETRY_BODY = re.compile(r"insufficient_quota|credit_balance|no credits|billing", re.I)
+NO_RETRY_BODY = re.compile(
+    r"insufficient_quota|credit_balance|no credits|billing|"
+    r"quota.{0,40}exceeded|exceeded.{0,40}quota|resource_exhausted", re.I)
+
+
+@contextmanager
+def key_scope(keys: Mapping[str, str]) -> Iterator[None]:
+    """Use request-scoped keys without changing process environment variables."""
+    token = _KEY_SCOPE.set(dict(keys))
+    try:
+        yield
+    finally:
+        _KEY_SCOPE.reset(token)
 
 
 def get_key(provider: str) -> str | None:
+    scoped_keys = _KEY_SCOPE.get()
+    if scoped_keys is not None:
+        return scoped_keys.get(provider)
     for name in KEY_ENV.get(provider, []):
         val = os.environ.get(name)
         if val:
@@ -110,7 +131,8 @@ async def _post(client: httpx.AsyncClient, url: str, headers: dict, body: dict,
     raise RuntimeError("unreachable")
 
 
-async def query(client: httpx.AsyncClient, spec: str, prompt: str) -> str:
+async def query(client: httpx.AsyncClient, spec: str, prompt: str,
+                max_output_tokens: int | None = None) -> str:
     provider, model = parse_spec(spec)
     key = get_key(provider)
     if not key:
@@ -121,7 +143,8 @@ async def query(client: httpx.AsyncClient, spec: str, prompt: str) -> str:
             client,
             "https://api.anthropic.com/v1/messages",
             {"x-api-key": key, "anthropic-version": "2023-06-01"},
-            {"model": model, "max_tokens": ANTHROPIC_MAX_TOKENS,
+            {"model": model,
+             "max_tokens": max_output_tokens or ANTHROPIC_MAX_TOKENS,
              "messages": [{"role": "user", "content": prompt}]},
         )
         return "".join(b.get("text", "") for b in data["content"]
@@ -132,7 +155,11 @@ async def query(client: httpx.AsyncClient, spec: str, prompt: str) -> str:
             client,
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             {"x-goog-api-key": key},
-            {"contents": [{"parts": [{"text": prompt}]}]},
+            {
+                "contents": [{"parts": [{"text": prompt}]}],
+                **({"generationConfig": {"maxOutputTokens": max_output_tokens}}
+                   if max_output_tokens else {}),
+            },
         )
         parts = data["candidates"][0]["content"]["parts"]
         return "".join(p.get("text", "") for p in parts)
@@ -142,9 +169,38 @@ async def query(client: httpx.AsyncClient, spec: str, prompt: str) -> str:
         client,
         f"{base}/chat/completions",
         {"Authorization": f"Bearer {key}"},
-        {"model": model, "messages": [{"role": "user", "content": prompt}]},
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            **({"max_completion_tokens": max_output_tokens}
+               if max_output_tokens and provider == "openai"
+               else {"max_tokens": max_output_tokens} if max_output_tokens else {}),
+        },
     )
-    return data["choices"][0]["message"]["content"]
+    choices = data.get("choices") if isinstance(data, dict) else None
+    if not isinstance(choices, list) or not choices:
+        raise RuntimeError("model returned no chat completion choices")
+    choice = choices[0]
+    if not isinstance(choice, dict):
+        raise RuntimeError("model returned an invalid chat completion choice")
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise RuntimeError("model returned no chat completion message")
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text = "".join(
+            part["text"] for part in content
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        )
+        if text:
+            return text
+    if content is None or isinstance(content, list):
+        finish_reason = choice.get("finish_reason")
+        reason = f" (finish_reason={finish_reason})" if finish_reason else ""
+        raise RuntimeError(f"model returned no text content{reason}")
+    raise RuntimeError("model returned an unsupported chat content type")
 
 
 def new_client(timeout: float = 600.0) -> httpx.AsyncClient:

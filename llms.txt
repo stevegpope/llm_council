@@ -1,17 +1,34 @@
 # Managed by LLM Council. Unticked models are commented out.
 
-gemini:gemini-4-hydrogen
-# gemini:gemini-3.1-pro-preview
+gemini:gemini-3.6-flash
+gemini:gemini-3.5-flash
+gemini:gemini-3-flash-preview
 # gemini:gemini-3.1-pro-preview-customtools
+# gemini:gemini-3.1-pro-preview
 # gemini:gemini-2.5-pro
-openrouter:nvidia/nemotron-3.5-lightning
-# openrouter:mistralai/pixtral-large-2502
-# openrouter:qwen/qwen4-max
-# openrouter:moonshotai/kimi-k3.1-pro
-# nvidia:stepfun-ai/step-5-preview
+openrouter:stealth/tinsel-alpha
+# openrouter:~recursive/flint-latest:free
+openrouter:recursive/flint-v1.1:free
+openrouter:liquid/lfm-3-1.7b:free
+openrouter:particle-ai/particle-1:free
+# openrouter:z-ai/glm-5.4
+# openrouter:amazon/ergo-1.0:tee
+# openrouter:scaledown/toolcall:free
+groq:qwen/qwen3.8-27b
+groq:openai/gpt-oss-120b
+groq:allam-2-7b
+# groq:openai/gpt-oss-20b
+# groq:canopylabs/orpheus-v1-english
+# groq:canopylabs/orpheus-arabic-saudi
 # nvidia:mistralai/mistral-large-4-1t-a52b
 nvidia:nvidia/nemotron-3-ultra-550b-a55b
-nvidia:poolside/laguna-xs-2.1
-nvidia:nvidia/nemotron-3.5-bolt-e4b
 # nvidia:moonshotai/kimi-k3.1-pro
-# nvidia:nvidia/nvclip
+nvidia:poolside/laguna-xs-2.1
+# nvidia:minimaxai/minimax-m3.1-flash
+# nvidia:thinkingmachines/inkling-2-small
+nvidia:nvidia/nemotron-3.5-bolt-e4b
+nvidia:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+nvidia:nvidia/nemotron-3.5-lightning-30b-a3b
+# nvidia:stepfun-ai/step-5-preview
+# nvidia:google/gemma-3-4b-it
+# nvidia:perplexity-ai/pplx-decider-v1.3

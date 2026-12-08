@@ -78,7 +78,7 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
     if (error instanceof TypeError) {
       if (url.startsWith("https://integrate.api.nvidia.com/")) {
         throw new Error(
-          "NVIDIA NIM did not return browser CORS headers; this static Pages app cannot call it without a proxy.",
+          "NVIDIA NIM blocks browser catalog and chat calls with CORS; slower probing will not help. This static Pages app needs a server-side proxy.",
         );
       }
       throw new Error(

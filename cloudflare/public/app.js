@@ -90,7 +90,7 @@ function renderProviders() {
     status.className = "key-state";
     status.textContent = "Saved in this browser";
     if (provider === "nvidia") {
-      status.textContent = "Works in desktop/server mode; browser-only Pages is blocked by CORS";
+      status.textContent = "Browser CORS blocks discovery and calls; slower probing will not help";
     } else if (provider === "anthropic") {
       status.textContent += " · May block browser CORS";
     }

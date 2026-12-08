@@ -103,6 +103,26 @@ button:disabled { opacity: .55; cursor: wait; }
   white-space: pre-wrap;
   font: 13px/1.5 ui-monospace, monospace;
 }
+.result-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #293242;
+}
+.result-tab {
+  flex: 0 0 auto;
+  border-radius: 7px 7px 0 0;
+  background: #202a39;
+}
+.result-tab[aria-selected="true"] {
+  background: #315ed0;
+}
+.result-tab:focus-visible {
+  outline: 2px solid #9bb3ff;
+  outline-offset: 2px;
+}
+.result-panel[hidden] { display: none; }
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; }
   .provider-row { grid-template-columns: 90px minmax(0, 1fr) auto; }

@@ -8,9 +8,9 @@ gemini:gemini-3-flash-preview
 # gemini:gemini-2.5-pro
 openrouter:stealth/tinsel-alpha
 # openrouter:~recursive/flint-latest:free
-openrouter:recursive/flint-v1.1:free
+# openrouter:recursive/flint-v1.1:free
 openrouter:liquid/lfm-3-1.7b:free
-openrouter:particle-ai/particle-1:free
+# openrouter:particle-ai/particle-1:free
 # openrouter:z-ai/glm-5.4
 # openrouter:amazon/ergo-1.0:tee
 # openrouter:scaledown/toolcall:free

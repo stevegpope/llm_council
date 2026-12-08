@@ -6,6 +6,7 @@ import {
   orderedCandidates,
   queryModel,
   rankModels,
+  runCouncil,
 } from "../public/app-core.js";
 
 test("OpenRouter ranking keeps free routes and prefers newest model IDs", () => {
@@ -48,6 +49,43 @@ test("catalog discovery uses the provider catalog without generation calls", asy
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("live discovery keeps all requested candidates in the model list even if calls fail", async () => {
+  const originalFetch = globalThis.fetch;
+  const catalog = Array.from({ length: 12 }, (_, index) => ({
+    id: `vendor/model-${index + 1}`,
+    created: 12 - index,
+  }));
+  globalThis.fetch = async (url, options) => {
+    if (options.method === "POST") {
+      return new Response("model unavailable", { status: 404 });
+    }
+    return new Response(JSON.stringify({ data: catalog }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    const result = await discoverProvider("openrouter", "test-key", 10, "test");
+    assert.equal(result.candidates.length, 10);
+    assert.equal(result.picks.length, 0);
+    assert.equal(result.attempted, 12);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a model without its provider key is returned as a model failure", async () => {
+  const result = await runCouncil({
+    keys: { openai: "test-key" },
+    prompt: "Reply OK",
+    models: ["openrouter:missing-key-model"],
+    timeout: 10,
+    concurrency: 1,
+  });
+  assert.equal(result.results.length, 1);
+  assert.match(result.results[0].error, /No API key configured for openrouter/);
 });
 
 test("missing OpenRouter text content returns a useful error", async () => {

@@ -305,13 +305,14 @@ export async function discoverProvider(provider, key, per, mode) {
     result.error = "no candidate chat models found";
     return result;
   }
+  result.candidates = candidates.slice(0, per);
   if (mode === "off") {
-    result.picks = candidates.slice(0, per);
+    result.picks = result.candidates;
     return result;
   }
   if (mode === "catalog") {
     result.checks = Math.min(candidates.length, per);
-    result.picks = candidates.slice(0, per);
+    result.picks = result.candidates;
     result.notes = result.picks.map((model) =>
       `listed ${model}: live generation and quota not tested`);
     result.attempted = result.picks.length;
@@ -447,7 +448,6 @@ export async function runCouncil(body) {
     if (typeof spec !== "string") throw new Error("Model specs must be strings.");
     const normalized = spec.trim();
     const parsed = parseSpec(normalized);
-    if (!keys[parsed.provider]) throw new Error(`No API key configured for ${parsed.provider}.`);
     return `${parsed.provider}:${parsed.model}`;
   }))];
   if (!specs.length) throw new Error("Select at least one model.");
@@ -457,9 +457,11 @@ export async function runCouncil(body) {
     const { provider, model } = parseSpec(spec);
     const start = Date.now();
     try {
+      if (!keys[provider]) throw new Error(`No API key configured for ${provider}.`);
       const text = await queryModel(provider, model, keys[provider], body.prompt, {
         timeoutMs: timeout * 1000,
       });
+      if (!text.trim()) throw new Error("Model returned an empty response.");
       results.push({ spec, text, seconds: (Date.now() - start) / 1000 });
     } catch (error) {
       results.push({

@@ -106,7 +106,7 @@ function updateModelCount() {
   saveSettings();
 }
 
-function addModelOption(spec, checked = true) {
+function addModelOption(spec, checked = selectedSpecs().length < 12) {
   const cleanSpec = spec.trim();
   if (!cleanSpec) return;
   const options = [...$("model-options").querySelectorAll('input[type="checkbox"]')];
@@ -131,14 +131,17 @@ function addModelOption(spec, checked = true) {
 
 function renderDiscoveryResult(result) {
   const label = result.verification === "catalog"
-    ? "catalog-listed picks"
-    : result.verification === "test" ? "test-verified picks" : "ranked picks";
+    ? "catalog-listed models"
+    : result.verification === "test" ? "live-test results" : "ranked models";
+  const listed = (result.candidates || result.picks || []).length;
   addResult(
     $("discoveries"),
-    `${result.provider}: ${result.error || label}`,
-    [...(result.notes || []), `${result.models} models listed`].join("\n"),
+    `${result.provider}: ${label}`,
+    [...(result.error ? [`Warning: ${result.error}`] : []),
+      ...(result.notes || []),
+      `${listed} models added to the list (${result.models} catalog models found)`].join("\n"),
   );
-  for (const model of result.picks || []) {
+  for (const model of result.candidates || result.picks || []) {
     addModelOption(`${result.provider}:${model}`);
   }
 }
@@ -161,15 +164,19 @@ async function discover() {
   try {
     const per = Number($("per-provider").value);
     if (!Number.isInteger(per) || per < 1 || per > 12) {
-      throw new Error("Picks per provider must be between 1 and 12.");
+      throw new Error("Models per provider must be between 1 and 12.");
     }
     const mode = $("verify-mode").value;
     const results = await Promise.all(Object.entries(keys).map(([provider, key]) =>
       discoverProvider(provider, key, per, mode)));
     results.forEach(renderDiscoveryResult);
-    const count = results.reduce((total, result) => total + result.models, 0);
+    const listed = results.reduce(
+      (total, result) => total + (result.candidates || result.picks || []).length,
+      0,
+    );
+    const catalogCount = results.reduce((total, result) => total + result.models, 0);
     $("discover-status").textContent =
-      `Discovery complete · ${count} models listed across ${results.length} providers.`;
+      `Discovery complete · ${listed} models added from ${catalogCount} catalog models across ${results.length} providers.`;
   } catch (error) {
     $("discover-status").textContent = error.message;
   } finally {
@@ -179,19 +186,94 @@ async function discover() {
 
 function renderRunResult(result) {
   const root = $("output");
-  root.replaceChildren();
-  for (const item of result.results) {
-    if (item.error) addResult(root, `${item.spec} failed`, item.error);
-    else addResult(root, `${item.spec} (${item.seconds.toFixed(1)}s)`, item.text);
+  const tabs = document.createElement("div");
+  tabs.className = "result-tabs";
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Run results");
+  const panels = document.createElement("div");
+  panels.className = "result-panels";
+  const entries = (result.results || []).map((item) => ({
+    label: item.error ? `${item.spec} · failed` : item.spec,
+    spec: item.spec,
+    item,
+  }));
+  entries.push({ label: "Consensus", consensus: true });
+
+  let deselected = 0;
+  for (const entry of entries) {
+    if (!entry.item?.error) continue;
+    const option = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
+      .find((checkbox) => modelSpecKey(checkbox.dataset.spec) === modelSpecKey(entry.spec));
+    if (option?.checked) {
+      option.checked = false;
+      deselected += 1;
+    }
   }
-  for (const item of result.judgeErrors || []) {
-    addResult(root, `Judge ${item.spec} failed`, item.error);
-  }
-  if (result.consensus) {
-    addResult(root, `Consensus · ${result.judge}`, result.consensus);
-  } else {
-    addResult(root, "Consensus unavailable", "No judge returned a consensus response.");
-  }
+  if (deselected) updateModelCount();
+
+  const activateTab = (activeIndex) => {
+    [...tabs.children].forEach((tab, index) => {
+      const active = index === activeIndex;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels.children[index].hidden = !active;
+    });
+  };
+  entries.forEach((entry, index) => {
+    const tab = document.createElement("button");
+    const panel = document.createElement("section");
+    const panelId = `result-panel-${index}`;
+    const tabId = `result-tab-${index}`;
+    tab.type = "button";
+    tab.className = "result-tab";
+    tab.id = tabId;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panelId);
+    tab.setAttribute("aria-selected", "false");
+    tab.tabIndex = -1;
+    tab.textContent = entry.label;
+    tab.addEventListener("click", () => activateTab(index));
+    tab.addEventListener("keydown", (event) => {
+      let nextIndex = index;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % entries.length;
+      else if (event.key === "ArrowLeft") nextIndex = (index - 1 + entries.length) % entries.length;
+      else if (event.key === "Home") nextIndex = 0;
+      else if (event.key === "End") nextIndex = entries.length - 1;
+      else return;
+      event.preventDefault();
+      activateTab(nextIndex);
+      tabs.children[nextIndex].focus();
+    });
+
+    panel.className = "result-panel";
+    panel.id = panelId;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tabId);
+    panel.hidden = true;
+    if (entry.consensus) {
+      const title = result.consensus ? `Consensus · ${result.judge}` : "Consensus unavailable";
+      addResult(panel, title, result.consensus || "No judge returned a consensus response.");
+      for (const item of result.judgeErrors || []) {
+        addResult(panel, `Judge ${item.spec} failed`, item.error);
+      }
+    } else if (entry.item.error) {
+      addResult(panel, `${entry.spec} failed · model deselected`, entry.item.error);
+    } else {
+      addResult(panel, `${entry.spec} (${entry.item.seconds.toFixed(1)}s)`, entry.item.text);
+    }
+    tabs.append(tab);
+    panels.append(panel);
+  });
+  root.replaceChildren(tabs, panels);
+  activateTab(0);
+  return deselected;
+}
+
+function modelSpecKey(spec) {
+  const separator = spec.indexOf(":");
+  return separator > 0
+    ? `${spec.slice(0, separator).trim().toLowerCase()}:${spec.slice(separator + 1).trim()}`
+    : spec.trim();
 }
 
 async function run() {
@@ -217,8 +299,10 @@ async function run() {
       timeout: Number($("timeout").value),
       concurrency: Math.min(specs.length, 4),
     });
-    renderRunResult(result);
-    $("run-status").textContent = "Run complete.";
+    const deselected = renderRunResult(result);
+    $("run-status").textContent = deselected
+      ? `Run complete · ${deselected} failed model${deselected === 1 ? "" : "s"} unchecked.`
+      : "Run complete.";
   } catch (error) {
     $("run-status").textContent = error.message;
   } finally {

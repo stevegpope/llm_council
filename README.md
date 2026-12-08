@@ -41,6 +41,12 @@ The static JavaScript app is in `cloudflare/public`. It has no Pages Functions
 or server-side proxy: discovery and model calls go directly from each user's
 browser to the provider APIs.
 
+Discovery defaults to adding up to 10 models per provider to the model list;
+the first 12 overall are selected. Live testing can verify more candidates
+than it adds, but all 10 listed candidates remain available. Run responses
+appear in per-model tabs alongside a consensus tab, and failed models are
+automatically deselected.
+
 For a Git-connected Pages project, use the repository root, no build command,
 and `cloudflare/public` as the build output directory. Alternatively, deploy
 with Wrangler:

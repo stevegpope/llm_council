@@ -65,11 +65,12 @@
         <h2>Discover models</h2>
         <p class="hint">
           Catalog mode makes no generation calls. Live tests may incur provider charges.
+          At the default 10 models/provider, a live test can make up to 30 calls per provider.
           Browser-only use depends on each provider allowing cross-origin requests.
         </p>
         <div class="toolbar discovery-controls">
-          <label for="per-provider">Picks/provider</label>
-          <input id="per-provider" type="number" value="1" min="1" max="12">
+          <label for="per-provider">Models/provider</label>
+          <input id="per-provider" type="number" value="10" min="1" max="12">
           <label for="verify-mode">Validation</label>
           <select id="verify-mode">
             <option value="catalog" selected>Catalog only</option>
@@ -78,6 +79,7 @@
           </select>
           <button id="discover" class="secondary" type="button">Discover</button>
         </div>
+        <p class="hint">All discovered models are added to the model list; the first 12 overall are selected by default.</p>
         <p id="discover-status" class="status" role="status"></p>
         <div id="discoveries" class="stack"></div>
       </section>

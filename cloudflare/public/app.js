@@ -122,6 +122,17 @@ function updateModelCount() {
   saveSettings();
 }
 
+function clearModelOptions() {
+  const root = $("model-options");
+  root.replaceChildren();
+  const empty = document.createElement("p");
+  empty.id = "model-empty";
+  empty.className = "muted";
+  empty.textContent = "Discovering new models…";
+  root.append(empty);
+  updateModelCount();
+}
+
 function addModelOption(spec, checked = selectedSpecs().length < 12, failed = false) {
   const cleanSpec = spec.trim();
   if (!cleanSpec) return;
@@ -179,14 +190,15 @@ async function discover() {
   }
   const button = $("discover");
   button.disabled = true;
-  $("discoveries").replaceChildren();
-  $("discover-status").textContent = `Fetching catalogs for ${Object.keys(keys).length} providers…`;
   try {
     const per = Number($("per-provider").value);
     if (!Number.isInteger(per) || per < 1 || per > 12) {
       throw new Error("Models per provider must be between 1 and 12.");
     }
     const mode = $("verify-mode").value;
+    clearModelOptions();
+    $("discoveries").replaceChildren();
+    $("discover-status").textContent = `Fetching catalogs for ${Object.keys(keys).length} providers…`;
     const results = await Promise.all(Object.entries(keys).map(([provider, key]) =>
       discoverProvider(provider, key, per, mode)));
     results.forEach(renderDiscoveryResult);

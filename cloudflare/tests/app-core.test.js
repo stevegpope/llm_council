@@ -78,15 +78,18 @@ test("live discovery keeps all requested candidates in the model list even if ca
 });
 
 test("a model without its provider key is returned as a model failure", async () => {
+  const progress = [];
   const result = await runCouncil({
     keys: { openai: "test-key" },
     prompt: "Reply OK",
     models: ["openrouter:missing-key-model"],
     timeout: 10,
     concurrency: 1,
+    onProgress: (update) => progress.push(update),
   });
   assert.equal(result.results.length, 1);
   assert.match(result.results[0].error, /No API key configured for openrouter/);
+  assert.deepEqual(progress, [{ phase: "models", completed: 1, total: 1 }]);
 });
 
 test("model errors preserve the full provider response and acceptance URL", async () => {

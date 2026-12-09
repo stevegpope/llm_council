@@ -411,6 +411,13 @@ async function run() {
   button.disabled = true;
   $("output").replaceChildren();
   $("run-status").textContent = `Running ${specs.length} models…`;
+  const progressContainer = $("run-progress-container");
+  const progress = $("run-progress");
+  const progressLabel = $("run-progress-label");
+  progress.max = specs.length;
+  progress.value = 0;
+  progressContainer.hidden = false;
+  progressLabel.textContent = `Waiting for ${specs.length} model responses…`;
   try {
     const result = await runCouncil({
       keys: { ...settings.keys },
@@ -419,6 +426,19 @@ async function run() {
       judge: $("judge").value,
       timeout: Number($("timeout").value),
       concurrency: Math.min(specs.length, 4),
+      onProgress: (update) => {
+        if (update.phase === "models") {
+          progress.max = update.total;
+          progress.value = update.completed;
+          progressLabel.textContent =
+            `Model responses: ${update.completed} of ${update.total}`;
+        } else if (update.phase === "judge") {
+          progress.removeAttribute("value");
+          progressLabel.textContent = update.current
+            ? `Building consensus · ${update.current}`
+            : "Building consensus…";
+        }
+      },
     });
     const deselected = renderRunResult(result);
     $("run-status").textContent = deselected
@@ -428,6 +448,7 @@ async function run() {
     $("run-status").textContent = error.message;
   } finally {
     button.disabled = false;
+    progressContainer.hidden = true;
   }
 }
 

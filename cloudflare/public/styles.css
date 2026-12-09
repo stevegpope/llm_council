@@ -99,6 +99,9 @@ button:disabled { opacity: .55; cursor: wait; }
 }
 .custom-model { margin-top: 8px; }
 .discovery-controls, .run-controls { margin-top: 12px; }
+.run-progress { margin-top: 12px; }
+.run-progress progress { display: block; width: 100%; height: 10px; accent-color: #6d8fff; }
+.run-progress p { margin: 5px 0 0; }
 .result {
   padding: 10px 12px;
   border: 1px solid #293242;

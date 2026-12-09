@@ -459,6 +459,7 @@ export async function runCouncil(body) {
   if (!specs.length) throw new Error("Select at least one model.");
 
   const results = [];
+  let completedModels = 0;
   await mapLimit(specs, concurrency, async (spec) => {
     const { provider, model } = parseSpec(spec);
     const start = Date.now();
@@ -474,6 +475,14 @@ export async function runCouncil(body) {
         spec,
         error: compactError(error),
         seconds: (Date.now() - start) / 1000,
+      });
+    }
+    completedModels += 1;
+    if (typeof body.onProgress === "function") {
+      body.onProgress({
+        phase: "models",
+        completed: completedModels,
+        total: specs.length,
       });
     }
   });
@@ -495,9 +504,20 @@ export async function runCouncil(body) {
   );
   const judgeErrors = [];
   const judgePrompt = renderConsensus(body.prompt, answered);
+  if (typeof body.onProgress === "function") {
+    body.onProgress({ phase: "judge", completed: 0, total: judges.length });
+  }
   for (const spec of judges) {
     const { provider, model } = parseSpec(spec);
     if (!keys[provider]) continue;
+    if (typeof body.onProgress === "function") {
+      body.onProgress({
+        phase: "judge",
+        completed: judgeErrors.length,
+        total: judges.length,
+        current: spec,
+      });
+    }
     try {
       const text = await queryModel(provider, model, keys[provider], judgePrompt, {
         timeoutMs: timeout * 1000,

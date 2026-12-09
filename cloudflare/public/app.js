@@ -110,12 +110,6 @@ function renderProviders() {
     const status = document.createElement("span");
     status.className = "key-state";
     status.textContent = "Saved in this browser";
-    if (provider === "nvidia") {
-      status.textContent = "Browser CORS blocks discovery and calls; slower probing will not help";
-    } else if (provider === "anthropic") {
-      status.textContent += " · May block browser CORS";
-    }
-
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "danger";

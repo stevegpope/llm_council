@@ -33,5 +33,5 @@ Local storage is not encrypted, so use only a browser profile you control.
 
 Because requests originate in the browser, providers must allow CORS. Direct
 preflight checks succeeded for OpenAI, OpenRouter, Gemini, xAI, Mistral,
-DeepSeek, Groq, Together, and Perplexity. Anthropic and NVIDIA did not return
-the required allow-origin header in those checks.
+DeepSeek, Groq, Together, and Perplexity. Unsupported browser-CORS providers
+such as Anthropic and NVIDIA are not offered by the app.

@@ -2,12 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  PROVIDERS,
+  cleanKeys,
   discoverProvider,
   orderedCandidates,
   queryModel,
   rankModels,
   runCouncil,
 } from "../public/app-core.js";
+
+test("unsupported browser-CORS providers are not offered or accepted", () => {
+  assert.equal(PROVIDERS.includes("nvidia"), false);
+  assert.equal(PROVIDERS.includes("anthropic"), false);
+  assert.throws(() => cleanKeys({ nvidia: "test-key" }), /Unknown provider: nvidia/);
+  assert.throws(() => cleanKeys({ anthropic: "test-key" }), /Unknown provider: anthropic/);
+});
 
 test("OpenRouter ranking keeps free routes and prefers newest model IDs", () => {
   const ranked = rankModels("openrouter", [
@@ -111,20 +120,6 @@ test("model errors preserve the full provider response and acceptance URL", asyn
     });
     assert.ok(result.results[0].error.includes(acceptanceUrl));
     assert.ok(result.results[0].error.length > 400);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("NVIDIA browser failures explain that probing cannot avoid static Pages CORS", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => {
-    throw new TypeError("Failed to fetch");
-  };
-  try {
-    const result = await discoverProvider("nvidia", "test-key", 10, "catalog");
-    assert.match(result.error, /blocks browser catalog and chat calls with CORS/);
-    assert.match(result.error, /slower probing will not help/);
   } finally {
     globalThis.fetch = originalFetch;
   }

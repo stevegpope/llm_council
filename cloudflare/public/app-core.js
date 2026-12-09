@@ -1,6 +1,5 @@
 export const PROVIDERS = [
   "openai",
-  "anthropic",
   "gemini",
   "openrouter",
   "xai",
@@ -9,7 +8,6 @@ export const PROVIDERS = [
   "groq",
   "together",
   "perplexity",
-  "nvidia",
 ];
 
 const BASE_URLS = {
@@ -21,12 +19,10 @@ const BASE_URLS = {
   groq: "https://api.groq.com/openai/v1",
   together: "https://api.together.xyz/v1",
   perplexity: "https://api.perplexity.ai",
-  nvidia: "https://integrate.api.nvidia.com/v1",
 };
 
 const DEFAULT_MODELS = {
   openai: "gpt-5",
-  anthropic: "claude-sonnet-5-5",
   gemini: "gemini-2.5-pro",
   openrouter: "meta-llama/llama-3.3-70b-instruct",
   xai: "grok-4",
@@ -35,14 +31,13 @@ const DEFAULT_MODELS = {
   groq: "llama-3.3-70b-versatile",
   together: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
   perplexity: "sonar-pro",
-  nvidia: "meta/llama-3.3-70b-instruct",
 };
 
 const EXCLUDE = /embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcri|davinci|babbage|rerank|guard|search-preview|computer-use|robotics|aqa|imagen|veo|video|live|speech|ocr|safety|sora|learnlm|-instruct-\d|translate|calibrat|(?<![a-z])ising|riva|gliner|pii|starcoder|bigcode|parakeet|canary|retriev|reward|(?<![a-z])vl\b/i;
 const SMALL = /(?<![a-z])(mini|nano|lite|haiku|instant|small|tiny|flash)|(?<![\d.])(1|3|7|8|9|11|12)b\b/i;
 const DATED = /-(\d{4}-\d{2}-\d{2}|\d{8}|\d{4}|\d{2}-\d{2})$/;
 const OPENAI_CHAT = /^(gpt-|o\d|chatgpt)/i;
-const PREFER = { anthropic: ["sonnet", "opus"], gemini: ["pro"] };
+const PREFER = { gemini: ["pro"] };
 const PERPLEXITY_MODELS = ["sonar-pro", "sonar-reasoning-pro", "sonar"];
 const MAX_OUTPUT_TOKENS = 8;
 const VERIFY_LIMIT = 6;
@@ -76,11 +71,6 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
       throw new Error(`Request timed out after ${Math.ceil(timeoutMs / 1000)} seconds.`);
     }
     if (error instanceof TypeError) {
-      if (url.startsWith("https://integrate.api.nvidia.com/")) {
-        throw new Error(
-          "NVIDIA NIM blocks browser catalog and chat calls with CORS; slower probing will not help.",
-        );
-      }
       throw new Error(
         "Browser could not reach the provider (network or CORS restriction).",
       );
@@ -99,17 +89,6 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
 }
 
 async function fetchModels(provider, key) {
-  if (provider === "anthropic") {
-    const data = await fetchJson(
-      "https://api.anthropic.com/v1/models?limit=1000",
-      { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } },
-    );
-    return (Array.isArray(data.data) ? data.data : []).map((model) => ({
-      id: model.id,
-      created: Date.parse(model.created_at || "") / 1000 || 0,
-    })).filter((model) => typeof model.id === "string");
-  }
-
   if (provider === "gemini") {
     const models = [];
     let token = "";
@@ -204,13 +183,6 @@ function diversify(candidates) {
 }
 
 function modelText(data, provider) {
-  if (provider === "anthropic") {
-    const text = (Array.isArray(data.content) ? data.content : [])
-      .filter((block) => block?.type === "text" && typeof block.text === "string")
-      .map((block) => block.text).join("");
-    if (!text) throw new Error("Model returned no text content.");
-    return text;
-  }
   if (provider === "gemini") {
     const text = (data.candidates?.[0]?.content?.parts || [])
       .filter((part) => typeof part.text === "string")
@@ -240,15 +212,7 @@ export async function queryModel(provider, model, key, prompt, options = {}) {
   let headers;
   let body;
 
-  if (provider === "anthropic") {
-    url = "https://api.anthropic.com/v1/messages";
-    headers = { "x-api-key": key, "anthropic-version": "2023-06-01" };
-    body = {
-      model,
-      max_tokens: maxOutputTokens || 8192,
-      messages: [{ role: "user", content: prompt }],
-    };
-  } else if (provider === "gemini") {
+  if (provider === "gemini") {
     url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     headers = { "x-goog-api-key": key };
     body = {
@@ -395,7 +359,7 @@ export function judgeCandidates(requested, answered, availableProviders) {
   const proven = scored.filter((item) => item.score !== null)
     .sort((left, right) => right.score - left.score).map((item) => item.spec);
   const last = PROVIDERS.filter((provider) =>
-    ["anthropic", "openai", "gemini"].includes(provider)
+    ["openai", "gemini"].includes(provider)
       && availableProviders.includes(provider))
     .map((provider) => `${provider}:${DEFAULT_MODELS[provider]}`);
   const weak = scored.filter((item) => item.score === null).map((item) => item.spec);

@@ -1,5 +1,5 @@
 {
-  "name": "llm-council-static",
+  "name": "llm-council",
   "private": true,
   "type": "module",
   "scripts": {

@@ -376,7 +376,7 @@ async function discover() {
         remembered += result.cached?.length || 0;
       }
     }
-    saveSettings("Discovered models saved in this browser.");
+    saveSettings();
     const catalogCount = results.reduce((total, result) => total + result.models, 0);
     const doneStatus =
       `Discovery complete · ${added} new models added, ${remembered} remembered, from ${catalogCount} catalog models across ${results.length} providers.`;

@@ -62,14 +62,12 @@
             <button id="select-no-models" class="secondary" type="button">Select none</button>
           </div>
         </div>
-        <div id="model-options" role="group" aria-label="Select models">
-          <p id="model-empty" class="muted">Discover models or add a model spec below.</p>
-        </div>
-        <div class="toolbar custom-model">
-          <label for="custom-model">Add model</label>
-          <input id="custom-model" type="text" placeholder="provider:model">
-          <button id="add-model" type="button" class="secondary">Add</button>
-        </div>
+        <details class="model-list-disclosure">
+          <summary>Available models</summary>
+          <div id="model-options" role="group" aria-label="Select models">
+            <p id="model-empty" class="muted">Discover models to populate this list.</p>
+          </div>
+        </details>
 
         <div class="prompt-run-row">
           <div class="prompt-input">
@@ -98,6 +96,19 @@
         <p class="muted">Run a council to see responses and consensus.</p>
       </div>
     </section>
+
+    <footer aria-label="Sponsor">
+      <a class="sponsor-banner" href="https://cleanbreakweb.ca" target="_blank" rel="noopener noreferrer">
+        <span class="sponsor-copy">
+          <span class="sponsor-kicker">Our sponsor</span>
+          <strong>Thanks to Clean Break for supporting LLM Council.</strong>
+          <span class="sponsor-url">Visit cleanbreakweb.ca ↗</span>
+        </span>
+        <span class="sponsor-logo">
+          <img src="/clean-break-logo.webp" alt="">
+        </span>
+      </a>
+    </footer>
   </main>
 </body>
 </html>

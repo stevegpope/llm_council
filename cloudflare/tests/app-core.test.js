@@ -41,44 +41,52 @@ test("discovery tests every candidate and only returns passing models", async ()
   const originalFetch = globalThis.fetch;
   const calls = [];
   const progress = [];
+  const candidates = Array.from({ length: 8 }, (_, index) => ({
+    id: `vendor/model-${index + 1}`,
+    created: 8 - index,
+  }));
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), method: options.method || "GET" });
     if (options.method === "POST") {
       const request = JSON.parse(options.body);
       assert.equal(request.messages[0].content, "Reply OK");
       assert.equal(request.max_tokens, 8);
-      if (request.model === "qwen/qwen3:free") {
+      if (request.model === "vendor/model-8") {
         return new Response("model unavailable", { status: 404 });
       }
       return new Response(JSON.stringify({
         choices: [{ message: { content: "OK" } }],
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
-    return new Response(JSON.stringify({
-      data: [
-        { id: "google/gemini-3.1-pro-preview", created: 20 },
-        { id: "qwen/qwen3:free", created: 10 },
-      ],
-    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ data: candidates }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
   try {
     const result = await discoverProvider("openrouter", "test-key", (update) => {
       progress.push(update);
     });
-    assert.deepEqual(result.picks, ["google/gemini-3.1-pro-preview"]);
     assert.deepEqual(result.candidates, [
-      "google/gemini-3.1-pro-preview",
-      "qwen/qwen3:free",
+      "vendor/model-1",
+      "vendor/model-2",
+      "vendor/model-3",
+      "vendor/model-4",
+      "vendor/model-5",
+      "vendor/model-6",
+      "vendor/model-7",
+      "vendor/model-8",
     ]);
-    assert.equal(result.attempted, 2);
+    assert.deepEqual(result.picks, result.candidates.slice(0, 7));
+    assert.equal(result.attempted, 8);
     assert.equal(calls.filter((call) => call.method === "GET").length, 1);
-    assert.equal(calls.filter((call) => call.method === "POST").length, 2);
+    assert.equal(calls.filter((call) => call.method === "POST").length, 8);
     assert.deepEqual(progress[0], {
       phase: "catalog",
       provider: "openrouter",
-      total: 2,
+      total: 8,
     });
-    assert.equal(progress.filter((update) => update.phase === "check").length, 2);
+    assert.equal(progress.filter((update) => update.phase === "check").length, 8);
   } finally {
     globalThis.fetch = originalFetch;
   }

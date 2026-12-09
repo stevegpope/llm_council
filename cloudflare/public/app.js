@@ -511,16 +511,6 @@ $("timeout").addEventListener("change", () => {
     $("run-status").textContent = "Timeout must be between 10 and 600 seconds.";
   }
 });
-$("add-model").addEventListener("click", () => {
-  const spec = $("custom-model").value.trim();
-  if (!spec.includes(":")) {
-    $("run-status").textContent = "Enter a model spec in provider:model format.";
-    return;
-  }
-  addModelOption(spec);
-  $("custom-model").value = "";
-  $("run-status").textContent = "";
-});
 $("discover").addEventListener("click", discover);
 $("select-all-models").addEventListener("click", () => setModelSelection(true));
 $("select-no-models").addEventListener("click", () => setModelSelection(false));

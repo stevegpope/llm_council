@@ -81,11 +81,11 @@ button:disabled { opacity: .55; cursor: wait; }
 .model-selection-actions button { padding: 5px 9px; font-size: 13px; }
 #model-options {
   display: grid;
-  max-height: 260px;
   gap: 6px;
-  overflow: auto;
   margin: 8px 0;
 }
+.model-list-disclosure { margin-top: 8px; }
+.model-list-disclosure > summary { cursor: pointer; }
 .model-option {
   display: flex;
   align-items: center;
@@ -107,7 +107,6 @@ button:disabled { opacity: .55; cursor: wait; }
   text-decoration: line-through;
   text-decoration-color: #ff626f;
 }
-.custom-model { margin-top: 8px; }
 .discovery-controls, .run-controls { margin-top: 12px; }
 .prompt-run-row {
   display: grid;
@@ -184,10 +183,54 @@ button:disabled { opacity: .55; cursor: wait; }
   color: #c4d2ff;
   font-size: 16px;
 }
+.sponsor-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 20px 24px;
+  border: 1px solid #31515d;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #172331, #142a2d);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+.sponsor-banner:hover {
+  border-color: #57b8b2;
+  transform: translateY(-2px);
+}
+.sponsor-banner:focus-visible {
+  outline: 2px solid #79d4cc;
+  outline-offset: 3px;
+}
+.sponsor-copy { display: grid; gap: 4px; }
+.sponsor-kicker {
+  color: #80d5cc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.sponsor-copy strong { font-size: 16px; }
+.sponsor-url { color: #a9bfd0; font-size: 13px; }
+.sponsor-logo {
+  display: flex;
+  flex: 0 1 340px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fff;
+}
+.sponsor-logo img { display: block; width: 100%; max-height: 84px; object-fit: contain; }
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; }
   .prompt-run-row { grid-template-columns: 1fr; }
   .prompt-run-row > button { justify-self: start; }
+  .sponsor-banner { align-items: stretch; flex-direction: column; }
+  .sponsor-logo { flex-basis: auto; width: min(100%, 340px); }
   .provider-row { grid-template-columns: 90px minmax(0, 1fr) auto; }
   header { padding: 15px 20px; }
 }

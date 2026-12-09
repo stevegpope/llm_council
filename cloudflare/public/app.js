@@ -9,6 +9,7 @@ const DEFAULT_PROMPT = "How many 'r's are in the word strawberry?";
 const DEFAULT_JUDGE = "Auto";
 const DEFAULT_TIMEOUT = 240;
 const $ = (id) => document.getElementById(id);
+const discoveryAlternates = new Map();
 
 function readSettings() {
   try {
@@ -62,7 +63,27 @@ function addResult(root, title, detail = "") {
   card.append(heading);
   if (detail) {
     const content = document.createElement("pre");
-    content.textContent = detail;
+    const urls = /https?:\/\/[^\s"'<>]+/g;
+    let offset = 0;
+    for (const match of detail.matchAll(urls)) {
+      let url = match[0];
+      while (/[),.;!?}\]]$/.test(url)) url = url.slice(0, -1);
+      if (!url) continue;
+
+      content.append(document.createTextNode(detail.slice(offset, match.index)));
+      const link = document.createElement("a");
+      link.className = "result-link";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = /terms|accept/i.test(detail)
+        ? "Open terms acceptance page ↗"
+        : url;
+      link.title = url;
+      content.append(link);
+      offset = match.index + url.length;
+    }
+    content.append(document.createTextNode(detail.slice(offset)));
     card.append(content);
   }
   root.append(card);
@@ -124,6 +145,7 @@ function updateModelCount() {
 
 function clearModelOptions() {
   const root = $("model-options");
+  discoveryAlternates.clear();
   root.replaceChildren();
   const empty = document.createElement("p");
   empty.id = "model-empty";
@@ -133,7 +155,7 @@ function clearModelOptions() {
   updateModelCount();
 }
 
-function addModelOption(spec, checked = selectedSpecs().length < 12, failed = false) {
+function addModelOption(spec, checked = selectedSpecs().length < 12, failed = false, before = null) {
   const cleanSpec = spec.trim();
   if (!cleanSpec) return;
   const options = [...$("model-options").querySelectorAll('input[type="checkbox"]')];
@@ -156,7 +178,7 @@ function addModelOption(spec, checked = selectedSpecs().length < 12, failed = fa
   const name = document.createElement("span");
   name.textContent = cleanSpec;
   label.append(checkbox, name);
-  $("model-options").append(label);
+  $("model-options").insertBefore(label, before);
   updateModelCount();
 }
 
@@ -175,11 +197,48 @@ function renderDiscoveryResult(result) {
   for (const model of result.candidates || result.picks || []) {
     addModelOption(`${result.provider}:${model}`);
   }
+  const alternates = discoveryAlternates.get(result.provider) || [];
+  alternates.push(...(result.alternates || []).map((model) => `${result.provider}:${model}`));
+  discoveryAlternates.set(result.provider, alternates);
 }
 
 function selectedSpecs() {
   return [...$("model-options").querySelectorAll('input[type="checkbox"]:checked')]
     .map((option) => option.dataset.spec);
+}
+
+function moveFailedModelsToBottom() {
+  const root = $("model-options");
+  const rows = [...root.querySelectorAll(".model-option")];
+  for (const row of rows.filter((item) => !item.classList.contains("failed"))) {
+    root.append(row);
+  }
+  for (const row of rows.filter((item) => item.classList.contains("failed"))) {
+    root.append(row);
+  }
+}
+
+function selectFirstGoodModels(limit) {
+  let selected = 0;
+  for (const option of $("model-options").querySelectorAll('input[type="checkbox"]')) {
+    const healthy = !option.closest(".model-option").classList.contains("failed");
+    option.checked = healthy && selected < limit;
+    if (option.checked) selected += 1;
+  }
+}
+
+function takeDiscoveredAlternative(spec) {
+  const separator = spec.indexOf(":");
+  const provider = spec.slice(0, separator).trim().toLowerCase();
+  const alternatives = discoveryAlternates.get(provider) || [];
+  while (alternatives.length) {
+    const candidate = alternatives.shift();
+    const candidateSpec = modelSpecKey(candidate);
+    const exists = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
+      .some((option) => modelSpecKey(option.dataset.spec) === candidateSpec);
+    if (!exists) return candidate;
+  }
+  return null;
 }
 
 async function discover() {
@@ -235,6 +294,7 @@ function renderRunResult(result) {
 
   let deselected = 0;
   let modelStateChanged = false;
+  const failedEntries = [];
   for (const entry of entries) {
     if (!entry.item) continue;
     const option = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
@@ -246,6 +306,7 @@ function renderRunResult(result) {
     if (failed) {
       row?.classList.add("failed");
       if (row) row.title = "Last model call failed. See its result tab for details.";
+      failedEntries.push({ spec: entry.spec, row });
     } else {
       row?.classList.remove("failed");
       row?.removeAttribute("title");
@@ -255,6 +316,17 @@ function renderRunResult(result) {
       deselected += 1;
       modelStateChanged = true;
     }
+  }
+  if (failedEntries.length) {
+    for (const { spec, row } of failedEntries) {
+      const alternative = takeDiscoveredAlternative(spec);
+      if (alternative && row) addModelOption(alternative, false, false, row);
+    }
+    moveFailedModelsToBottom();
+    selectFirstGoodModels(10);
+    modelStateChanged = true;
+  } else {
+    moveFailedModelsToBottom();
   }
   if (modelStateChanged) updateModelCount();
 

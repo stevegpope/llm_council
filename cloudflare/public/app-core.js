@@ -88,7 +88,7 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
     throw new Error(`Provider request failed: ${error?.message || "network error"}`);
   }
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 400);
+    const detail = await response.text();
     throw new Error(`HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
   }
   try {
@@ -282,7 +282,7 @@ function compactError(error) {
   if (/HTTP 429/i.test(message) && /quota|resource[_ ]exhausted/i.test(message)) {
     return "model quota/rate limit (HTTP 429)";
   }
-  return message.slice(0, 160);
+  return message;
 }
 
 export async function discoverProvider(provider, key, per, mode) {
@@ -311,6 +311,7 @@ export async function discoverProvider(provider, key, per, mode) {
     return result;
   }
   result.candidates = candidates.slice(0, per);
+  result.alternates = candidates.slice(per, per + 12);
   if (mode === "off") {
     result.picks = result.candidates;
     return result;

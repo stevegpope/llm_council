@@ -43,6 +43,7 @@ test("catalog discovery uses the provider catalog without generation calls", asy
   try {
     const result = await discoverProvider("openrouter", "test-key", 1, "catalog");
     assert.deepEqual(result.picks, ["google/gemini-3.1-pro-preview"]);
+    assert.deepEqual(result.alternates, ["qwen/qwen3:free"]);
     assert.equal(result.verification, "catalog");
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, "GET");
@@ -86,6 +87,30 @@ test("a model without its provider key is returned as a model failure", async ()
   });
   assert.equal(result.results.length, 1);
   assert.match(result.results[0].error, /No API key configured for openrouter/);
+});
+
+test("model errors preserve the full provider response and acceptance URL", async () => {
+  const originalFetch = globalThis.fetch;
+  const acceptanceUrl = `https://console.groq.com/organizations/${"a".repeat(500)}/terms`;
+  globalThis.fetch = async () => new Response(
+    JSON.stringify({
+      error: { message: `This model requires terms acceptance at ${acceptanceUrl}` },
+    }),
+    { status: 400, headers: { "Content-Type": "application/json" } },
+  );
+  try {
+    const result = await runCouncil({
+      keys: { groq: "test-key" },
+      prompt: "Reply OK",
+      models: ["groq:canopylabs/orpheus-v1-english"],
+      timeout: 10,
+      concurrency: 1,
+    });
+    assert.ok(result.results[0].error.includes(acceptanceUrl));
+    assert.ok(result.results[0].error.length > 400);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("NVIDIA browser failures explain that probing cannot avoid static Pages CORS", async () => {

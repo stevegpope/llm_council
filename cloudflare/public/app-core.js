@@ -33,13 +33,13 @@ const DEFAULT_MODELS = {
   perplexity: "sonar-pro",
 };
 
-const EXCLUDE = /embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcri|davinci|babbage|rerank|guard|search-preview|computer-use|robotics|aqa|imagen|veo|video|live|speech|ocr|safety|sora|learnlm|-instruct-\d|translate|calibrat|(?<![a-z])ising|riva|gliner|pii|starcoder|bigcode|parakeet|canary|retriev|reward|(?<![a-z])vl\b/i;
+const EXCLUDE = /embed|whisper|tts|orpheus|dall-e|moderation|image|audio|realtime|transcri|davinci|babbage|rerank|guard|search-preview|computer-use|robotics|aqa|imagen|veo|video|live|speech|ocr|safety|sora|learnlm|-instruct-\d|translate|calibrat|(?<![a-z])ising|riva|gliner|pii|starcoder|bigcode|parakeet|canary|retriev|reward|(?<![a-z])vl\b/i;
 const SMALL = /(?<![a-z])(mini|nano|lite|haiku|instant|small|tiny|flash)|(?<![\d.])(1|3|7|8|9|11|12)b\b/i;
 const DATED = /-(\d{4}-\d{2}-\d{2}|\d{8}|\d{4}|\d{2}-\d{2})$/;
 const OPENAI_CHAT = /^(gpt-|o\d|chatgpt)/i;
 const PREFER = { gemini: ["pro"] };
 const PERPLEXITY_MODELS = ["sonar-pro", "sonar-reasoning-pro", "sonar"];
-const MAX_OUTPUT_TOKENS = 8;
+const MAX_OUTPUT_TOKENS = 128;
 
 export function cleanKeys(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -298,10 +298,11 @@ export async function discoverProvider(provider, key, onProgress, options = {}) 
           timeoutMs: testTimeoutMs,
         });
       const clean = text.replace(/<think>.*?<\/think>/gs, "").trim();
-      const ok = /^\W*ok\W*$/i.test(clean);
+      const ok = clean ? /^\W*ok\W*$/i.test(clean) : false;
+      const detail = clean ? clean.slice(0, 40) : "empty response";
       outcomes.set(model, {
         ok,
-        note: `${ok ? "ok" : "FAIL"} ${model}: ${clean.slice(0, 40)}`,
+        note: `${ok ? "ok" : "FAIL"} ${model}: ${detail}`,
       });
     } catch (error) {
       const info = compactError(error);

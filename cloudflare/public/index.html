@@ -107,7 +107,7 @@
       <details id="discovery-section" class="card" open>
         <summary class="card-summary">Discover models</summary>
         <p class="hint">
-          Discovery sends every candidate a short test prompt, capped at 8 output tokens.
+          Discovery sends every candidate a short test prompt, capped at 128 output tokens.
           This makes generation calls and may incur provider charges.
           Browser-only use depends on each provider allowing cross-origin requests.
         </p>
@@ -151,7 +151,7 @@
 
       <section id="wizard-discover-step" hidden>
         <h3 class="wizard-heading">2 · Discovering models</h3>
-        <p class="hint">Each candidate model gets a short test prompt capped at 8 output tokens. This may incur small provider charges.</p>
+        <p class="hint">Each candidate model gets a short test prompt capped at 128 output tokens. This may incur small provider charges.</p>
         <div class="run-progress">
           <progress id="wizard-progress" max="1"></progress>
           <p id="wizard-progress-label" class="muted" role="status"></p>

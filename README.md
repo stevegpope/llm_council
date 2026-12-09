@@ -12,7 +12,7 @@ npx wrangler pages dev cloudflare/public
 Open the local Pages URL printed by Wrangler.
 
 Model discovery tests every ranked candidate with a short generation prompt
-capped at 8 output tokens. These calls may incur provider charges.
+capped at 128 output tokens. These calls may incur provider charges.
 
 Discovery adds all ranked candidates and selects the first 6 that pass the
 test. There is no model-count cap when running a council.

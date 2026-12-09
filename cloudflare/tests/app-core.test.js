@@ -51,7 +51,7 @@ test("discovery tests every candidate and only returns passing models", async ()
     if (options.method === "POST") {
       const request = JSON.parse(options.body);
       assert.equal(request.messages[0].content, "Reply OK");
-      assert.equal(request.max_tokens, 8);
+      assert.equal(request.max_tokens, 128);
       if (request.model === "vendor/model-8") {
         return new Response("model unavailable", { status: 404 });
       }
@@ -135,6 +135,27 @@ test("judge fallbacks prefer discovered models over built-in defaults", () => {
   assert.ok(judges.includes("openrouter:vendor/top-model"));
   assert.ok(!judges.includes("gemini:gemini-2.5-pro"));
   assert.ok(judges.includes("openai:gpt-5"));
+});
+
+test("discovery reports empty model responses clearly", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    if (options.method === "POST") {
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      data: [{ id: "vendor/reasoning-model", created: 1 }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const result = await discoverProvider("openrouter", "test-key");
+    assert.equal(result.picks.length, 0);
+    assert.ok(result.notes[0].includes("empty response"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("council runs more than 12 selected models", async () => {

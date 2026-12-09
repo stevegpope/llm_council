@@ -34,6 +34,29 @@
 
     <div class="grid">
       <section class="card">
+        <h2>Discover models</h2>
+        <p class="hint">
+          Catalog mode makes no generation calls. Live tests may incur provider charges.
+          At the default 10 models/provider, a live test can make up to 30 calls per provider.
+          Browser-only use depends on each provider allowing cross-origin requests.
+        </p>
+        <div class="toolbar discovery-controls">
+          <label for="per-provider">Models/provider</label>
+          <input id="per-provider" type="number" value="10" min="1" max="12">
+          <label for="verify-mode">Validation</label>
+          <select id="verify-mode">
+            <option value="catalog" selected>Catalog only</option>
+            <option value="test">Live test call</option>
+            <option value="off">Rank only</option>
+          </select>
+          <button id="discover" class="secondary" type="button">Discover</button>
+        </div>
+        <p class="hint">Discovered candidates are added to the list; the first 12 overall are selected by default. After a run with failures, backups are added when available, failed models move to the bottom, and the first 10 healthy models are selected.</p>
+        <p id="discover-status" class="status" role="status"></p>
+        <div id="discoveries" class="stack"></div>
+      </section>
+
+      <section class="card">
         <h2>Prompt and models</h2>
         <label for="prompt">Prompt</label>
         <textarea id="prompt">How many 'r's are in the word strawberry?</textarea>
@@ -63,29 +86,6 @@
           <progress id="run-progress" max="1" value="0" aria-label="Council run progress"></progress>
           <p id="run-progress-label" class="muted" role="status"></p>
         </div>
-      </section>
-
-      <section class="card">
-        <h2>Discover models</h2>
-        <p class="hint">
-          Catalog mode makes no generation calls. Live tests may incur provider charges.
-          At the default 10 models/provider, a live test can make up to 30 calls per provider.
-          Browser-only use depends on each provider allowing cross-origin requests.
-        </p>
-        <div class="toolbar discovery-controls">
-          <label for="per-provider">Models/provider</label>
-          <input id="per-provider" type="number" value="10" min="1" max="12">
-          <label for="verify-mode">Validation</label>
-          <select id="verify-mode">
-            <option value="catalog" selected>Catalog only</option>
-            <option value="test">Live test call</option>
-            <option value="off">Rank only</option>
-          </select>
-          <button id="discover" class="secondary" type="button">Discover</button>
-        </div>
-        <p class="hint">Discovered candidates are added to the list; the first 12 overall are selected by default. After a run with failures, backups are added when available, failed models move to the bottom, and the first 10 healthy models are selected.</p>
-        <p id="discover-status" class="status" role="status"></p>
-        <div id="discoveries" class="stack"></div>
       </section>
     </div>
 

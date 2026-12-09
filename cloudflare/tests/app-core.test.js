@@ -37,11 +37,19 @@ test("small models remain after regular model candidates", () => {
   );
 });
 
-test("catalog discovery uses the provider catalog without generation calls", async () => {
+test("discovery tests every candidate with a short prompt", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), method: options.method || "GET" });
+    if (options.method === "POST") {
+      const request = JSON.parse(options.body);
+      assert.equal(request.messages[0].content, "Reply OK");
+      assert.equal(request.max_tokens, 8);
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "OK" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     return new Response(JSON.stringify({
       data: [
         { id: "google/gemini-3.1-pro-preview", created: 20 },
@@ -50,27 +58,29 @@ test("catalog discovery uses the provider catalog without generation calls", asy
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
-    const result = await discoverProvider("openrouter", "test-key", "catalog");
+    const result = await discoverProvider("openrouter", "test-key");
     assert.deepEqual(result.picks, [
       "google/gemini-3.1-pro-preview",
       "qwen/qwen3:free",
     ]);
     assert.deepEqual(result.candidates, result.picks);
-    assert.equal(result.verification, "catalog");
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].method, "GET");
+    assert.equal(result.attempted, 2);
+    assert.equal(calls.filter((call) => call.method === "GET").length, 1);
+    assert.equal(calls.filter((call) => call.method === "POST").length, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("live discovery lists all candidates while testing a bounded sample", async () => {
+test("discovery lists and tests every candidate even when calls fail", async () => {
   const originalFetch = globalThis.fetch;
+  const calls = [];
   const catalog = Array.from({ length: 16 }, (_, index) => ({
     id: `vendor/model-${index + 1}`,
     created: 16 - index,
   }));
   globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), method: options.method || "GET" });
     if (options.method === "POST") {
       return new Response("model unavailable", { status: 404 });
     }
@@ -80,10 +90,11 @@ test("live discovery lists all candidates while testing a bounded sample", async
     });
   };
   try {
-    const result = await discoverProvider("openrouter", "test-key", "test");
+    const result = await discoverProvider("openrouter", "test-key");
     assert.equal(result.candidates.length, 16);
     assert.equal(result.picks.length, 0);
-    assert.equal(result.attempted, 6);
+    assert.equal(result.attempted, 16);
+    assert.equal(calls.filter((call) => call.method === "POST").length, 16);
   } finally {
     globalThis.fetch = originalFetch;
   }

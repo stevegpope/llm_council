@@ -68,7 +68,9 @@ button:disabled { opacity: .55; cursor: wait; }
 .provider-row .key-state { color: #9aa8bd; font-size: 12px; }
 .key-entry select { flex: 0 0 180px; }
 .key-entry input { flex: 1 1 250px; width: auto; }
-.row-heading { display: flex; justify-content: space-between; align-items: baseline; }
+.row-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.model-selection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.model-selection-actions button { padding: 5px 9px; font-size: 13px; }
 #model-options {
   display: grid;
   max-height: 260px;
@@ -109,6 +111,7 @@ button:disabled { opacity: .55; cursor: wait; }
   background: #0e131b;
   overflow-wrap: anywhere;
 }
+.result summary { cursor: pointer; }
 .result pre {
   margin: 8px 0 0;
   white-space: pre-wrap;

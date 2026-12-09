@@ -11,15 +11,11 @@ npx wrangler pages dev cloudflare/public
 
 Open the local Pages URL printed by Wrangler.
 
-Model discovery offers three validation modes:
+Model discovery tests every ranked candidate with a short generation prompt
+capped at 8 output tokens. These calls may incur provider charges.
 
-- **Live test call** makes up to 6 generation requests capped at 8 output tokens.
-- **Catalog only** makes no generation request and uses the provider's model
-  listing.
-- **Rank only** selects candidates without validating them.
-
-Discovery adds and selects all ranked candidates. There is no model-count cap
-when running a council.
+Discovery adds all ranked candidates and selects the first 6 that pass the
+test. There is no model-count cap when running a council.
 
 ## Deploy to Cloudflare Pages
 

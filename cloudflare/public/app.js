@@ -54,12 +54,18 @@ function saveSettings(message = "Saved in this browser.") {
   }
 }
 
-function addResult(root, title, detail = "") {
-  const card = document.createElement("article");
+function addResult(root, title, detail = "", collapsible = false) {
+  const card = document.createElement(collapsible ? "details" : "article");
   card.className = "result";
   const heading = document.createElement("strong");
   heading.textContent = title;
-  card.append(heading);
+  if (collapsible) {
+    const summary = document.createElement("summary");
+    summary.append(heading);
+    card.append(summary);
+  } else {
+    card.append(heading);
+  }
   if (detail) {
     const content = document.createElement("pre");
     const urls = /https?:\/\/[^\s"'<>]+/g;
@@ -147,7 +153,7 @@ function clearModelOptions() {
   updateModelCount();
 }
 
-function addModelOption(spec, checked = true, failed = false, before = null) {
+function addModelOption(spec, checked = selectedSpecs().length < 6, failed = false, before = null) {
   const cleanSpec = spec.trim();
   if (!cleanSpec) return;
   const options = [...$("model-options").querySelectorAll('input[type="checkbox"]')];
@@ -160,7 +166,7 @@ function addModelOption(spec, checked = true, failed = false, before = null) {
   label.className = "model-option";
   if (failed) {
     label.classList.add("failed");
-    label.title = "Last model call failed. See its result tab for details.";
+    label.title = "Discovery test or last model call failed. See discovery output or result tab for details.";
   }
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
@@ -175,9 +181,7 @@ function addModelOption(spec, checked = true, failed = false, before = null) {
 }
 
 function renderDiscoveryResult(result) {
-  const label = result.verification === "catalog"
-    ? "catalog-listed models"
-    : result.verification === "test" ? "live-test results" : "ranked models";
+  const label = "live-test results";
   const listed = (result.candidates || result.picks || []).length;
   addResult(
     $("discoveries"),
@@ -185,15 +189,28 @@ function renderDiscoveryResult(result) {
     [...(result.error ? [`Warning: ${result.error}`] : []),
       ...(result.notes || []),
       `${listed} models added to the list (${result.models} catalog models found)`].join("\n"),
+    true,
   );
   for (const model of result.candidates || result.picks || []) {
-    addModelOption(`${result.provider}:${model}`);
+    const passed = result.picks.includes(model);
+    addModelOption(
+      `${result.provider}:${model}`,
+      passed && selectedSpecs().length < 6,
+      !passed,
+    );
   }
 }
 
 function selectedSpecs() {
   return [...$("model-options").querySelectorAll('input[type="checkbox"]:checked')]
     .map((option) => option.dataset.spec);
+}
+
+function setModelSelection(checked) {
+  for (const option of $("model-options").querySelectorAll('input[type="checkbox"]')) {
+    option.checked = checked;
+  }
+  updateModelCount();
 }
 
 function moveFailedModelsToBottom() {
@@ -207,10 +224,12 @@ function moveFailedModelsToBottom() {
   }
 }
 
-function selectGoodModels() {
+function selectFirstGoodModels(limit) {
+  let selected = 0;
   for (const option of $("model-options").querySelectorAll('input[type="checkbox"]')) {
     const healthy = !option.closest(".model-option").classList.contains("failed");
-    option.checked = healthy;
+    option.checked = healthy && selected < limit;
+    if (option.checked) selected += 1;
   }
 }
 
@@ -223,12 +242,12 @@ async function discover() {
   const button = $("discover");
   button.disabled = true;
   try {
-    const mode = $("verify-mode").value;
     clearModelOptions();
     $("discoveries").replaceChildren();
-    $("discover-status").textContent = `Fetching catalogs for ${Object.keys(keys).length} providers…`;
+    $("discover-status").textContent =
+      `Discovering and testing models across ${Object.keys(keys).length} providers…`;
     const results = await Promise.all(Object.entries(keys).map(([provider, key]) =>
-      discoverProvider(provider, key, mode)));
+      discoverProvider(provider, key)));
     results.forEach(renderDiscoveryResult);
     const listed = results.reduce(
       (total, result) => total + (result.candidates || result.picks || []).length,
@@ -288,7 +307,7 @@ function renderRunResult(result) {
   }
   if (hasFailures) {
     moveFailedModelsToBottom();
-    selectGoodModels();
+    selectFirstGoodModels(6);
     modelStateChanged = true;
   } else {
     moveFailedModelsToBottom();
@@ -478,6 +497,8 @@ $("add-model").addEventListener("click", () => {
   $("run-status").textContent = "";
 });
 $("discover").addEventListener("click", discover);
+$("select-all-models").addEventListener("click", () => setModelSelection(true));
+$("select-no-models").addEventListener("click", () => setModelSelection(false));
 $("run").addEventListener("click", run);
 $("clear-data").addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);

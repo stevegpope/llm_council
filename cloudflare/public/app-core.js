@@ -40,7 +40,6 @@ const OPENAI_CHAT = /^(gpt-|o\d|chatgpt)/i;
 const PREFER = { gemini: ["pro"] };
 const PERPLEXITY_MODELS = ["sonar-pro", "sonar-reasoning-pro", "sonar"];
 const MAX_OUTPUT_TOKENS = 8;
-const VERIFY_LIMIT = 6;
 
 export function cleanKeys(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -249,10 +248,9 @@ function compactError(error) {
   return message;
 }
 
-export async function discoverProvider(provider, key, mode) {
+export async function discoverProvider(provider, key) {
   const result = {
     provider,
-    verification: mode,
     models: 0,
     checks: 0,
     attempted: 0,
@@ -275,38 +273,34 @@ export async function discoverProvider(provider, key, mode) {
     return result;
   }
   result.candidates = candidates;
-  if (mode === "off") {
-    result.picks = result.candidates;
-    return result;
-  }
-  if (mode === "catalog") {
-    result.checks = candidates.length;
-    result.picks = result.candidates;
-    result.notes = result.picks.map((model) =>
-      `listed ${model}: live generation and quota not tested`);
-    result.attempted = result.picks.length;
-    return result;
-  }
 
-  result.checks = Math.min(candidates.length, VERIFY_LIMIT);
+  result.checks = candidates.length;
   let quotaLimited = false;
-  for (const model of candidates.slice(0, result.checks)) {
-    result.attempted += 1;
+  const outcomes = new Map();
+  await mapLimit(candidates, 2, async (model) => {
     try {
       const text = await queryModel(provider, model, key,
-        "Reply with exactly the word: OK", {
+        "Reply OK", {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           timeoutMs: 120000,
         });
       const clean = text.replace(/<think>.*?<\/think>/gs, "").trim();
       const ok = /^\W*ok\W*$/i.test(clean);
-      result.notes.push(`${ok ? "ok" : "FAIL"} ${model}: ${clean.slice(0, 40)}`);
-      if (ok) result.picks.push(model);
+      outcomes.set(model, {
+        ok,
+        note: `${ok ? "ok" : "FAIL"} ${model}: ${clean.slice(0, 40)}`,
+      });
     } catch (error) {
       const info = compactError(error);
-      result.notes.push(`FAIL ${model}: ${info}`);
       quotaLimited ||= info.startsWith("model quota/rate limit");
+      outcomes.set(model, { ok: false, note: `FAIL ${model}: ${info}` });
     }
+  });
+  result.attempted = candidates.length;
+  for (const model of candidates) {
+    const outcome = outcomes.get(model);
+    result.notes.push(outcome.note);
+    if (outcome.ok) result.picks.push(model);
   }
   if (!result.picks.length) {
     result.error = "none of the tested candidates worked";

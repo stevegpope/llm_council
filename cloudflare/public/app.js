@@ -244,10 +244,39 @@ async function discover() {
   try {
     clearModelOptions();
     $("discoveries").replaceChildren();
+    const providerCount = Object.keys(keys).length;
+    const progressContainer = $("discover-progress-container");
+    const progress = $("discover-progress");
+    const progressLabel = $("discover-progress-label");
+    let catalogsLoaded = 0;
+    let totalChecks = 0;
+    let completedChecks = 0;
+    progress.max = 1;
+    progress.removeAttribute("value");
+    progressLabel.textContent = "Fetching provider catalogs…";
+    progressContainer.hidden = false;
     $("discover-status").textContent =
-      `Discovering and testing models across ${Object.keys(keys).length} providers…`;
+      `Discovering and testing models across ${providerCount} providers…`;
     const results = await Promise.all(Object.entries(keys).map(([provider, key]) =>
-      discoverProvider(provider, key)));
+      discoverProvider(provider, key, (update) => {
+        if (update.phase === "catalog") {
+          catalogsLoaded += 1;
+          totalChecks += update.total;
+          if (catalogsLoaded === providerCount) {
+            progress.max = Math.max(totalChecks, 1);
+            progress.value = completedChecks;
+          }
+        } else if (update.phase === "check") {
+          completedChecks += 1;
+          if (catalogsLoaded === providerCount) {
+            progress.max = Math.max(totalChecks, 1);
+            progress.value = completedChecks;
+          }
+        }
+        progressLabel.textContent = catalogsLoaded < providerCount
+          ? `Catalogs: ${catalogsLoaded} of ${providerCount} providers · ${completedChecks} model checks complete`
+          : `Model checks: ${completedChecks} of ${totalChecks}`;
+      })));
     results.forEach(renderDiscoveryResult);
     const listed = results.reduce(
       (total, result) => total + (result.candidates || result.picks || []).length,
@@ -259,6 +288,7 @@ async function discover() {
   } catch (error) {
     $("discover-status").textContent = error.message;
   } finally {
+    $("discover-progress-container").hidden = true;
     button.disabled = false;
   }
 }

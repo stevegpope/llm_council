@@ -248,7 +248,7 @@ function compactError(error) {
   return message;
 }
 
-export async function discoverProvider(provider, key) {
+export async function discoverProvider(provider, key, onProgress) {
   const result = {
     provider,
     models: 0,
@@ -257,11 +257,13 @@ export async function discoverProvider(provider, key) {
     picks: [],
     notes: [],
   };
+  const notify = typeof onProgress === "function" ? onProgress : () => {};
   let models;
   try {
     models = await fetchModels(provider, key);
   } catch (error) {
     result.error = compactError(error);
+    notify({ phase: "catalog", provider, total: 0 });
     return result;
   }
   const ranked = rankModels(provider, models);
@@ -270,11 +272,13 @@ export async function discoverProvider(provider, key) {
   result.models = ranked.length;
   if (!candidates.length) {
     result.error = "no candidate chat models found";
+    notify({ phase: "catalog", provider, total: 0 });
     return result;
   }
   result.candidates = candidates;
 
   result.checks = candidates.length;
+  notify({ phase: "catalog", provider, total: candidates.length });
   let quotaLimited = false;
   const outcomes = new Map();
   await mapLimit(candidates, 2, async (model) => {
@@ -294,6 +298,8 @@ export async function discoverProvider(provider, key) {
       const info = compactError(error);
       quotaLimited ||= info.startsWith("model quota/rate limit");
       outcomes.set(model, { ok: false, note: `FAIL ${model}: ${info}` });
+    } finally {
+      notify({ phase: "check", provider });
     }
   });
   result.attempted = candidates.length;

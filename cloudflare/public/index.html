@@ -45,6 +45,10 @@
         </div>
         <p class="hint">All candidates are listed; the first 6 that pass the test are selected by default. Failed models are unchecked and move to the bottom after a run.</p>
         <p id="discover-status" class="status" role="status"></p>
+        <div id="discover-progress-container" class="run-progress" hidden>
+          <progress id="discover-progress" max="1" value="0" aria-label="Model discovery progress"></progress>
+          <p id="discover-progress-label" class="muted" role="status"></p>
+        </div>
         <div id="discoveries" class="stack"></div>
       </section>
 

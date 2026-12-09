@@ -40,6 +40,7 @@ test("small models remain after regular model candidates", () => {
 test("discovery tests every candidate with a short prompt", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
+  const progress = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), method: options.method || "GET" });
     if (options.method === "POST") {
@@ -58,7 +59,9 @@ test("discovery tests every candidate with a short prompt", async () => {
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
-    const result = await discoverProvider("openrouter", "test-key");
+    const result = await discoverProvider("openrouter", "test-key", (update) => {
+      progress.push(update);
+    });
     assert.deepEqual(result.picks, [
       "google/gemini-3.1-pro-preview",
       "qwen/qwen3:free",
@@ -67,6 +70,12 @@ test("discovery tests every candidate with a short prompt", async () => {
     assert.equal(result.attempted, 2);
     assert.equal(calls.filter((call) => call.method === "GET").length, 1);
     assert.equal(calls.filter((call) => call.method === "POST").length, 2);
+    assert.deepEqual(progress[0], {
+      phase: "catalog",
+      provider: "openrouter",
+      total: 2,
+    });
+    assert.equal(progress.filter((update) => update.phase === "check").length, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }

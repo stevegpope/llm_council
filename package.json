@@ -1,6 +1,12 @@
 {
   "name": "llm-council",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Browser-only web app for running and comparing LLMs through provider APIs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/stevegpope/llm_council.git"
+  },
   "type": "module",
   "scripts": {
     "test:static": "node --test cloudflare/tests/app-core.test.js"

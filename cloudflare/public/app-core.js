@@ -23,7 +23,7 @@ const BASE_URLS = {
 
 const DEFAULT_MODELS = {
   openai: "gpt-5",
-  gemini: "gemini-2.5-pro",
+  gemini: "gemini-3.8-flash",
   openrouter: "meta-llama/llama-3.3-70b-instruct",
   xai: "grok-4",
   mistral: "mistral-large-latest",
@@ -360,15 +360,25 @@ function judgeStrength(spec) {
   return Math.max(0, ...sizes) + (STRONG_JUDGE.test(model) ? 500 : 0);
 }
 
-export function judgeCandidates(requested, answered, availableProviders) {
+export function judgeCandidates(requested, answered, availableProviders, verified = {}) {
   const forced = requested && requested.toLowerCase() !== "auto" ? [requested] : [];
   const scored = answered.map((spec) => ({ spec, score: judgeStrength(spec) }));
   const proven = scored.filter((item) => item.score !== null)
     .sort((left, right) => right.score - left.score).map((item) => item.spec);
-  const last = PROVIDERS.filter((provider) =>
-    ["openai", "gemini"].includes(provider)
-      && availableProviders.includes(provider))
-    .map((provider) => `${provider}:${DEFAULT_MODELS[provider]}`);
+  const last = [];
+  const fallbackProviders = ["openai", "gemini", ...PROVIDERS];
+  for (const provider of [...new Set(fallbackProviders)]) {
+    if (!availableProviders.includes(provider)) continue;
+    const verifiedModel = Array.isArray(verified[provider])
+      && typeof verified[provider][0] === "string"
+      ? verified[provider][0]
+      : null;
+    if (verifiedModel) {
+      last.push(`${provider}:${verifiedModel}`);
+    } else if (["openai", "gemini"].includes(provider)) {
+      last.push(`${provider}:${DEFAULT_MODELS[provider]}`);
+    }
+  }
   const weak = scored.filter((item) => item.score === null).map((item) => item.spec);
   return [...new Set([...forced, ...proven, ...last, ...weak])];
 }
@@ -468,10 +478,15 @@ export async function runCouncil(body) {
   if (parsedJudge && !keys[parsedJudge.provider]) {
     throw new Error(`No API key configured for ${parsedJudge.provider}.`);
   }
+  const verified = body.discovered && typeof body.discovered === "object"
+    && !Array.isArray(body.discovered)
+    ? body.discovered
+    : {};
   const judges = judgeCandidates(
     requestedJudge,
     answered.map((result) => result.spec),
     Object.keys(keys),
+    verified,
   );
   const judgeErrors = [];
   const judgePrompt = renderConsensus(body.prompt, answered);

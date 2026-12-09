@@ -67,10 +67,6 @@ function readSettings() {
 }
 
 const settings = readSettings();
-const hasSavedModels = settings.models.some(
-  (model) => model && typeof model.spec === "string",
-);
-$("models-section").open = !hasSavedModels;
 
 function saveSettings(message = "Saved in this browser.") {
   try {
@@ -540,6 +536,7 @@ async function run() {
       prompt: $("prompt").value,
       models: specs,
       judge: $("judge").value,
+      discovered: settings.discovered,
       timeout: Number($("timeout").value),
       concurrency: Math.min(specs.length, 4),
       onProgress: (update) => {
@@ -655,8 +652,6 @@ $("wizard-add-key").addEventListener("click", async () => {
   hideWizard();
   $("models-section").open = true;
   $("discovery-section").open = true;
-  $("run-status").textContent =
-    "Discovery finished — write a prompt below and run your council.";
   $("prompt").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 $("wizard-skip").addEventListener("click", hideWizard);
@@ -671,6 +666,20 @@ document.addEventListener("keydown", (event) => {
 $("select-all-models").addEventListener("click", () => setModelSelection(true));
 $("select-no-models").addEventListener("click", () => setModelSelection(false));
 $("run").addEventListener("click", run);
+$("prompt").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    run();
+  }
+});
+for (const id of ["judge", "timeout"]) {
+  $(id).addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      run();
+    }
+  });
+}
 $("clear-data").addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);
   window.location.reload();

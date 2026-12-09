@@ -5,6 +5,7 @@ import {
   PROVIDERS,
   cleanKeys,
   discoverProvider,
+  judgeCandidates,
   orderedCandidates,
   queryModel,
   rankModels,
@@ -118,6 +119,22 @@ test("discovery lists and tests every candidate even when calls fail", async () 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("judge fallbacks prefer discovered models over built-in defaults", () => {
+  const judges = judgeCandidates(
+    "Auto",
+    ["openrouter:vendor/model-1"],
+    ["openai", "gemini", "openrouter"],
+    {
+      gemini: ["gemini-3.8-flash"],
+      openrouter: ["vendor/top-model"],
+    },
+  );
+  assert.ok(judges.includes("gemini:gemini-3.8-flash"));
+  assert.ok(judges.includes("openrouter:vendor/top-model"));
+  assert.ok(!judges.includes("gemini:gemini-2.5-pro"));
+  assert.ok(judges.includes("openai:gpt-5"));
 });
 
 test("council runs more than 12 selected models", async () => {

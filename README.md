@@ -17,6 +17,11 @@ capped at 8 output tokens. These calls may incur provider charges.
 Discovery adds all ranked candidates and selects the first 6 that pass the
 test. There is no model-count cap when running a council.
 
+Passing models are remembered per provider in browser `localStorage`. Repeat
+discoveries keep previously discovered models in the list and only live-test
+new catalog candidates, reducing repeat API charges. Models that fail a run
+are still retested on the next discovery.
+
 ## Deploy to Cloudflare Pages
 
 For a Git-connected Pages project, use the repository root, no build command,

@@ -8,6 +8,18 @@ const STORAGE_KEY = "llm-council-static-v1";
 const DEFAULT_PROMPT = "How many 'r's are in the word strawberry?";
 const DEFAULT_JUDGE = "Auto";
 const DEFAULT_TIMEOUT = 240;
+const KEY_PAGES = {
+  openai: "https://platform.openai.com/api-keys",
+  gemini: "https://aistudio.google.com/app/apikey",
+  openrouter: "https://openrouter.ai/keys",
+  xai: "https://console.x.ai/",
+  mistral: "https://console.mistral.ai/api-keys",
+  deepseek: "https://platform.deepseek.com/api_keys",
+  groq: "https://console.groq.com/keys",
+  together: "https://api.together.xyz/settings/api-keys",
+  perplexity: "https://www.perplexity.ai/settings/api",
+};
+const WIZARD_STEP_ORDER = ["key", "discover", "prompt"];
 const $ = (id) => document.getElementById(id);
 
 function readSettings() {
@@ -20,6 +32,17 @@ function readSettings() {
       }
     }
     const timeout = Number(saved.timeout);
+    const discovered = {};
+    if (saved.discovered && typeof saved.discovered === "object" && !Array.isArray(saved.discovered)) {
+      for (const provider of PROVIDERS) {
+        const list = saved.discovered[provider];
+        if (Array.isArray(list)) {
+          discovered[provider] = [...new Set(
+            list.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()),
+          )];
+        }
+      }
+    }
     return {
       keys,
       prompt: typeof saved.prompt === "string" ? saved.prompt : DEFAULT_PROMPT,
@@ -28,6 +51,7 @@ function readSettings() {
       timeout: Number.isInteger(timeout) && timeout >= 10 && timeout <= 600
         ? timeout
         : DEFAULT_TIMEOUT,
+      discovered,
     };
   } catch {
     $("key-status").textContent = "Could not load saved settings from this browser.";
@@ -37,6 +61,7 @@ function readSettings() {
       models: [],
       judge: DEFAULT_JUDGE,
       timeout: DEFAULT_TIMEOUT,
+      discovered: {},
     };
   }
 }
@@ -45,8 +70,6 @@ const settings = readSettings();
 const hasSavedModels = settings.models.some(
   (model) => model && typeof model.spec === "string",
 );
-$("provider-keys-section").open = !Object.keys(settings.keys).length;
-$("discovery-section").open = !hasSavedModels;
 $("models-section").open = !hasSavedModels;
 
 function saveSettings(message = "Saved in this browser.") {
@@ -57,6 +80,56 @@ function saveSettings(message = "Saved in this browser.") {
   } catch {
     $("key-status").textContent = "Browser storage is unavailable; changes will not persist.";
     return false;
+  }
+}
+
+const wizardOverlay = $("setup-wizard");
+const settingsOverlay = $("settings-panel");
+
+function setWizardStep(step) {
+  $("wizard-key-step").hidden = step !== "key";
+  $("wizard-discover-step").hidden = step !== "discover";
+  const index = WIZARD_STEP_ORDER.indexOf(step);
+  for (const item of wizardOverlay.querySelectorAll(".wizard-steps li")) {
+    const itemIndex = WIZARD_STEP_ORDER.indexOf(item.dataset.step);
+    item.classList.toggle("current", itemIndex === index);
+    item.classList.toggle("done", itemIndex > -1 && itemIndex < index);
+  }
+}
+
+function showWizard(step = "key") {
+  setWizardStep(step);
+  settingsOverlay.hidden = true;
+  wizardOverlay.hidden = false;
+}
+
+function hideWizard() {
+  wizardOverlay.hidden = true;
+}
+
+function openSettings() {
+  settingsOverlay.hidden = false;
+}
+
+function closeSettings() {
+  settingsOverlay.hidden = true;
+}
+
+function buildWizardKeyLinks() {
+  const root = $("wizard-key-links");
+  root.replaceChildren();
+  for (const provider of PROVIDERS) {
+    const row = document.createElement("div");
+    row.className = "wizard-link-row";
+    const name = document.createElement("span");
+    name.textContent = provider;
+    const link = document.createElement("a");
+    link.href = KEY_PAGES[provider];
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Get API key ↗";
+    row.append(name, link);
+    root.append(row);
   }
 }
 
@@ -129,6 +202,7 @@ function renderProviders() {
       delete settings.keys[provider];
       saveSettings(`${provider} key removed from this browser.`);
       renderProviders();
+      if (!Object.keys(settings.keys).length) showWizard("key");
     });
 
     row.append(name, status, clear);
@@ -145,18 +219,14 @@ function updateModelCount() {
     checked: option.checked,
     failed: option.closest(".model-option")?.classList.contains("failed") || false,
   }));
+  const failedSpecs = new Set(
+    settings.models.filter((model) => model.failed).map((model) => modelSpecKey(model.spec)),
+  );
+  for (const provider of Object.keys(settings.discovered)) {
+    settings.discovered[provider] = settings.discovered[provider]
+      .filter((id) => !failedSpecs.has(modelSpecKey(`${provider}:${id}`)));
+  }
   saveSettings();
-}
-
-function clearModelOptions() {
-  const root = $("model-options");
-  root.replaceChildren();
-  const empty = document.createElement("p");
-  empty.id = "model-empty";
-  empty.className = "muted";
-  empty.textContent = "Discovering new models…";
-  root.append(empty);
-  updateModelCount();
 }
 
 function addModelOption(spec, checked = selectedSpecs().length < 6, failed = false, before = null) {
@@ -189,12 +259,14 @@ function addModelOption(spec, checked = selectedSpecs().length < 6, failed = fal
 function renderDiscoveryResult(result) {
   const label = "live-test results";
   const listed = result.picks.length;
+  const cached = result.cached?.length || 0;
+  const added = listed - cached;
   addResult(
     $("discoveries"),
     `${result.provider}: ${label}`,
     [...(result.error ? [`Warning: ${result.error}`] : []),
       ...(result.notes || []),
-      `${listed} passing models added (${result.checks} tested; ${result.models} candidates found)`].join("\n"),
+      `${listed} passing models (${added} new, ${cached} remembered; ${result.attempted} tested; ${result.models} candidates found)`].join("\n"),
     true,
   );
   for (const model of result.picks) {
@@ -243,12 +315,16 @@ async function discover() {
   const button = $("discover");
   button.disabled = true;
   try {
-    clearModelOptions();
+    const empty = $("model-empty");
+    if (empty) empty.textContent = "Discovering models…";
     $("discoveries").replaceChildren();
     const providerCount = Object.keys(keys).length;
     const progressContainer = $("discover-progress-container");
     const progress = $("discover-progress");
     const progressLabel = $("discover-progress-label");
+    const wizardProgress = $("wizard-progress");
+    const wizardProgressLabel = $("wizard-progress-label");
+    const wizardDiscoverStatus = $("wizard-discover-status");
     let catalogsLoaded = 0;
     let totalChecks = 0;
     let completedChecks = 0;
@@ -256,8 +332,13 @@ async function discover() {
     progress.removeAttribute("value");
     progressLabel.textContent = "Fetching provider catalogs…";
     progressContainer.hidden = false;
-    $("discover-status").textContent =
+    wizardProgress.max = 1;
+    wizardProgress.removeAttribute("value");
+    wizardProgressLabel.textContent = "Fetching provider catalogs…";
+    const startStatus =
       `Discovering and testing models across ${providerCount} providers…`;
+    $("discover-status").textContent = startStatus;
+    wizardDiscoverStatus.textContent = startStatus;
     const results = await Promise.all(Object.entries(keys).map(([provider, key]) =>
       discoverProvider(provider, key, (update) => {
         if (update.phase === "catalog") {
@@ -277,17 +358,34 @@ async function discover() {
         progressLabel.textContent = catalogsLoaded < providerCount
           ? `Catalogs: ${catalogsLoaded} of ${providerCount} providers · ${completedChecks} model checks complete`
           : `Model checks: ${completedChecks} of ${totalChecks}`;
-      })));
+        wizardProgress.max = progress.max;
+        const progressValue = progress.getAttribute("value");
+        if (progressValue === null) {
+          wizardProgress.removeAttribute("value");
+        } else {
+          wizardProgress.setAttribute("value", progressValue);
+        }
+        wizardProgressLabel.textContent = progressLabel.textContent;
+      }, { remembered: new Set(settings.discovered[provider] || []) })));
     results.forEach(renderDiscoveryResult);
-    const listed = results.reduce(
-      (total, result) => total + result.picks.length,
-      0,
-    );
+    let added = 0;
+    let remembered = 0;
+    for (const result of results) {
+      if (Array.isArray(result.candidates)) {
+        settings.discovered[result.provider] = [...result.picks];
+        added += result.picks.length - (result.cached?.length || 0);
+        remembered += result.cached?.length || 0;
+      }
+    }
+    saveSettings("Discovered models saved in this browser.");
     const catalogCount = results.reduce((total, result) => total + result.models, 0);
-    $("discover-status").textContent =
-      `Discovery complete · ${listed} models added from ${catalogCount} catalog models across ${results.length} providers.`;
+    const doneStatus =
+      `Discovery complete · ${added} new models added, ${remembered} remembered, from ${catalogCount} catalog models across ${results.length} providers.`;
+    $("discover-status").textContent = doneStatus;
+    wizardDiscoverStatus.textContent = doneStatus;
   } catch (error) {
     $("discover-status").textContent = error.message;
+    $("wizard-discover-status").textContent = error.message;
   } finally {
     $("discover-progress-container").hidden = true;
     button.disabled = false;
@@ -469,11 +567,15 @@ async function run() {
 
 renderProviders();
 for (const provider of PROVIDERS) {
-  const option = document.createElement("option");
-  option.value = provider;
-  option.textContent = provider;
-  $("key-provider").append(option);
+  for (const select of [$("key-provider"), $("wizard-key-provider")]) {
+    const option = document.createElement("option");
+    option.value = provider;
+    option.textContent = provider;
+    select.append(option);
+  }
 }
+buildWizardKeyLinks();
+if (!Object.keys(settings.keys).length) showWizard("key");
 $("prompt").value = settings.prompt;
 $("judge").value = settings.judge;
 $("timeout").value = String(settings.timeout);
@@ -518,6 +620,41 @@ $("timeout").addEventListener("change", () => {
   }
 });
 $("discover").addEventListener("click", discover);
+$("wizard-add-key").addEventListener("click", async () => {
+  const provider = $("wizard-key-provider").value;
+  const key = $("wizard-key-value").value.trim();
+  if (!key) {
+    $("wizard-key-status").textContent = "Paste an API key first.";
+    return;
+  }
+  settings.keys[provider] = key;
+  $("wizard-key-value").value = "";
+  renderProviders();
+  saveSettings(`${provider} key saved in this browser.`);
+  const button = $("wizard-add-key");
+  button.disabled = true;
+  setWizardStep("discover");
+  try {
+    await discover();
+  } finally {
+    button.disabled = false;
+  }
+  hideWizard();
+  $("models-section").open = true;
+  $("discovery-section").open = true;
+  $("run-status").textContent =
+    "Discovery finished — write a prompt below and run your council.";
+  $("prompt").scrollIntoView({ behavior: "smooth", block: "center" });
+});
+$("wizard-skip").addEventListener("click", hideWizard);
+$("open-settings").addEventListener("click", openSettings);
+$("close-settings").addEventListener("click", closeSettings);
+$("settings-panel").addEventListener("click", (event) => {
+  if (event.target === settingsOverlay) closeSettings();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !settingsOverlay.hidden) closeSettings();
+});
 $("select-all-models").addEventListener("click", () => setModelSelection(true));
 $("select-no-models").addEventListener("click", () => setModelSelection(false));
 $("run").addEventListener("click", run);

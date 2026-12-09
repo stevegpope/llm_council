@@ -11,47 +11,15 @@
 <body>
   <header>
     <h1>LLM Council</h1>
-    <button id="clear-data" class="secondary" type="button">Clear saved data</button>
+    <div class="header-actions">
+      <button id="open-settings" class="secondary icon-button" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+      <button id="clear-data" class="secondary" type="button">Clear saved data</button>
+    </div>
   </header>
   <main>
-    <details id="provider-keys-section" class="card">
-      <summary class="card-summary">Provider API keys</summary>
-      <p class="hint">
-        Keys are saved in this browser’s local storage and sent directly from your browser to providers.
-        Anyone with access to this browser profile can use them.
-      </p>
-      <label for="key-provider">Add an API key</label>
-      <div class="toolbar key-entry">
-        <select id="key-provider" aria-label="Provider"></select>
-        <input id="key-value" type="password" autocomplete="off" placeholder="Paste API key">
-        <button id="add-key" type="button">Add key</button>
-      </div>
-      <p class="hint">Choose a provider, paste its key, then select “Add key”. Adding a key again replaces the saved key.</p>
-      <h3>Saved keys</h3>
-      <div id="providers" class="provider-list"></div>
-      <p id="key-status" class="status" role="status"></p>
-    </details>
-
     <div class="grid">
-      <details id="discovery-section" class="card">
-        <summary class="card-summary">Discover models</summary>
-        <p class="hint">
-          Discovery sends every candidate a short test prompt, capped at 8 output tokens.
-          This makes generation calls and may incur provider charges.
-          Browser-only use depends on each provider allowing cross-origin requests.
-        </p>
-        <div class="toolbar discovery-controls">
-          <button id="discover" class="secondary" type="button">Discover</button>
-        </div>
-        <p class="hint">Only models that pass discovery are added to the list; the first 6 passing models are selected by default. Models that fail a later run are unchecked and moved to the bottom.</p>
-        <p id="discover-status" class="status" role="status"></p>
-        <div id="discover-progress-container" class="run-progress" hidden>
-          <progress id="discover-progress" max="1" value="0" aria-label="Model discovery progress"></progress>
-          <p id="discover-progress-label" class="muted" role="status"></p>
-        </div>
-        <div id="discoveries" class="stack"></div>
-      </details>
-
       <details id="models-section" class="card">
         <summary class="card-summary">Models and prompt</summary>
         <div class="row-heading">
@@ -110,5 +78,86 @@
       </a>
     </footer>
   </main>
+
+  <div id="settings-panel" class="overlay" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="overlay-heading">
+        <h2 id="settings-title">Settings</h2>
+        <button id="close-settings" class="secondary" type="button">Close</button>
+      </div>
+
+      <details id="provider-keys-section" class="card" open>
+        <summary class="card-summary">Provider API keys</summary>
+        <p class="hint">
+          Keys are saved in this browser’s local storage and sent directly from your browser to providers.
+          Anyone with access to this browser profile can use them.
+        </p>
+        <label for="key-provider">Add an API key</label>
+        <div class="toolbar key-entry">
+          <select id="key-provider" aria-label="Provider"></select>
+          <input id="key-value" type="password" autocomplete="off" placeholder="Paste API key">
+          <button id="add-key" type="button">Add key</button>
+        </div>
+        <p class="hint">Choose a provider, paste its key, then select “Add key”. Adding a key again replaces the saved key.</p>
+        <h3>Saved keys</h3>
+        <div id="providers" class="provider-list"></div>
+        <p id="key-status" class="status" role="status"></p>
+      </details>
+
+      <details id="discovery-section" class="card" open>
+        <summary class="card-summary">Discover models</summary>
+        <p class="hint">
+          Discovery sends every candidate a short test prompt, capped at 8 output tokens.
+          This makes generation calls and may incur provider charges.
+          Browser-only use depends on each provider allowing cross-origin requests.
+        </p>
+        <div class="toolbar discovery-controls">
+          <button id="discover" class="secondary" type="button">Discover</button>
+        </div>
+        <p class="hint">Only models that pass discovery are added to the list; the first 6 passing models are selected by default. Discovered models are remembered in this browser, and repeat discoveries only test new candidates. Models that fail a later run are unchecked and moved to the bottom.</p>
+        <p id="discover-status" class="status" role="status"></p>
+        <div id="discover-progress-container" class="run-progress" hidden>
+          <progress id="discover-progress" max="1" value="0" aria-label="Model discovery progress"></progress>
+          <p id="discover-progress-label" class="muted" role="status"></p>
+        </div>
+        <div id="discoveries" class="stack"></div>
+      </details>
+    </div>
+  </div>
+
+  <div id="setup-wizard" class="overlay" hidden>
+    <div class="overlay-card wizard-card" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+      <h2 id="wizard-title">Welcome to LLM Council</h2>
+      <p class="hint">Three quick steps get you to your first council: add an API key, discover models, then write a prompt.</p>
+      <ol class="wizard-steps">
+        <li data-step="key" class="current">API key</li>
+        <li data-step="discover">Discover models</li>
+        <li data-step="prompt">Prompt</li>
+      </ol>
+
+      <section id="wizard-key-step">
+        <h3 class="wizard-heading">1 · Add a provider API key</h3>
+        <div id="wizard-key-links" class="wizard-links"></div>
+        <div class="toolbar key-entry">
+          <select id="wizard-key-provider" aria-label="Provider"></select>
+          <input id="wizard-key-value" type="password" autocomplete="off" placeholder="Paste API key">
+          <button id="wizard-add-key" type="button">Add key &amp; discover</button>
+        </div>
+        <p class="hint">The key is sent only from this browser to the provider and saved in this browser's local storage.</p>
+        <p id="wizard-key-status" class="status" role="status"></p>
+        <button id="wizard-skip" class="secondary" type="button">Skip setup for now</button>
+      </section>
+
+      <section id="wizard-discover-step" hidden>
+        <h3 class="wizard-heading">2 · Discovering models</h3>
+        <p class="hint">Each candidate model gets a short test prompt capped at 8 output tokens. This may incur small provider charges.</p>
+        <div class="run-progress">
+          <progress id="wizard-progress" max="1"></progress>
+          <p id="wizard-progress-label" class="muted" role="status"></p>
+        </div>
+        <p id="wizard-discover-status" class="status" role="status"></p>
+      </section>
+    </div>
+  </div>
 </body>
 </html>

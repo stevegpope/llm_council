@@ -248,13 +248,15 @@ function compactError(error) {
   return message;
 }
 
-export async function discoverProvider(provider, key, onProgress) {
+export async function discoverProvider(provider, key, onProgress, options = {}) {
+  const remembered = options.remembered instanceof Set ? options.remembered : new Set();
   const result = {
     provider,
     models: 0,
     checks: 0,
     attempted: 0,
     picks: [],
+    cached: [],
     notes: [],
   };
   const notify = typeof onProgress === "function" ? onProgress : () => {};
@@ -277,11 +279,17 @@ export async function discoverProvider(provider, key, onProgress) {
   }
   result.candidates = candidates;
 
-  result.checks = candidates.length;
-  notify({ phase: "catalog", provider, total: candidates.length });
+  const cached = candidates.filter((model) => remembered.has(model));
+  const toTest = candidates.filter((model) => !remembered.has(model));
+  result.cached = cached;
+  result.picks.push(...cached);
+
+  result.checks = toTest.length;
+  notify({ phase: "catalog", provider, total: toTest.length });
+  if (!toTest.length) return result;
   let quotaLimited = false;
   const outcomes = new Map();
-  await mapLimit(candidates, 2, async (model) => {
+  await mapLimit(toTest, 2, async (model) => {
     try {
       const text = await queryModel(provider, model, key,
         "Reply OK", {
@@ -302,8 +310,8 @@ export async function discoverProvider(provider, key, onProgress) {
       notify({ phase: "check", provider });
     }
   });
-  result.attempted = candidates.length;
-  for (const model of candidates) {
+  result.attempted = toTest.length;
+  for (const model of toTest) {
     const outcome = outcomes.get(model);
     result.notes.push(outcome.note);
     if (outcome.ok) result.picks.push(model);

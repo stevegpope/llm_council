@@ -14,8 +14,8 @@
     <button id="clear-data" class="secondary" type="button">Clear saved data</button>
   </header>
   <main>
-    <section class="card">
-      <h2>Provider API keys</h2>
+    <details class="card" open>
+      <summary class="card-summary">Provider API keys</summary>
       <p class="hint">
         Keys are saved in this browser’s local storage and sent directly from your browser to providers.
         Anyone with access to this browser profile can use them.
@@ -30,11 +30,11 @@
       <h3>Saved keys</h3>
       <div id="providers" class="provider-list"></div>
       <p id="key-status" class="status" role="status"></p>
-    </section>
+    </details>
 
     <div class="grid">
-      <section class="card">
-        <h2>Discover models</h2>
+      <details class="card" open>
+        <summary class="card-summary">Discover models</summary>
         <p class="hint">
           Discovery sends every candidate a short test prompt, capped at 8 output tokens.
           This makes generation calls and may incur provider charges.
@@ -43,20 +43,17 @@
         <div class="toolbar discovery-controls">
           <button id="discover" class="secondary" type="button">Discover</button>
         </div>
-        <p class="hint">All candidates are listed; the first 6 that pass the test are selected by default. Failed models are unchecked and move to the bottom after a run.</p>
+        <p class="hint">Only models that pass discovery are added to the list; the first 6 passing models are selected by default. Models that fail a later run are unchecked and moved to the bottom.</p>
         <p id="discover-status" class="status" role="status"></p>
         <div id="discover-progress-container" class="run-progress" hidden>
           <progress id="discover-progress" max="1" value="0" aria-label="Model discovery progress"></progress>
           <p id="discover-progress-label" class="muted" role="status"></p>
         </div>
         <div id="discoveries" class="stack"></div>
-      </section>
+      </details>
 
       <section class="card">
-        <h2>Prompt and models</h2>
-        <label for="prompt">Prompt</label>
-        <textarea id="prompt">How many 'r's are in the word strawberry?</textarea>
-
+        <h2>Models and prompt</h2>
         <div class="row-heading">
           <label>Models to run</label>
           <div class="model-selection-actions">
@@ -74,12 +71,18 @@
           <button id="add-model" type="button" class="secondary">Add</button>
         </div>
 
+        <div class="prompt-run-row">
+          <div class="prompt-input">
+            <label for="prompt">Prompt</label>
+            <textarea id="prompt">How many 'r's are in the word strawberry?</textarea>
+          </div>
+          <button id="run" type="button">Run council</button>
+        </div>
         <div class="toolbar run-controls">
           <label for="judge">Judge</label>
           <input id="judge" type="text" value="Auto">
           <label for="timeout">Timeout (s)</label>
           <input id="timeout" type="number" value="240" min="10" max="600">
-          <button id="run" type="button">Run council</button>
         </div>
         <p id="run-status" class="status" role="status"></p>
         <div id="run-progress-container" class="run-progress" hidden>

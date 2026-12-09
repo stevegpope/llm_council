@@ -25,6 +25,14 @@ main { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
   border-radius: 12px;
   background: #171d28;
 }
+.card > .card-summary {
+  margin-bottom: 14px;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 700;
+}
+.card:not([open]) > .card-summary { margin-bottom: 0; }
+.card > .card-summary:focus-visible { outline: 2px solid #9bb3ff; outline-offset: 3px; }
 .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
 label { display: block; margin: 12px 0 5px; color: #aebbd0; font-size: 13px; }
 input, textarea, select {
@@ -101,6 +109,15 @@ button:disabled { opacity: .55; cursor: wait; }
 }
 .custom-model { margin-top: 8px; }
 .discovery-controls, .run-controls { margin-top: 12px; }
+.prompt-run-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.prompt-input { min-width: 0; }
+.prompt-input label { margin-top: 0; }
 .run-progress { margin-top: 12px; }
 .run-progress progress { display: block; width: 100%; height: 10px; accent-color: #6d8fff; }
 .run-progress p { margin: 5px 0 0; }
@@ -169,6 +186,8 @@ button:disabled { opacity: .55; cursor: wait; }
 }
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; }
+  .prompt-run-row { grid-template-columns: 1fr; }
+  .prompt-run-row > button { justify-self: start; }
   .provider-row { grid-template-columns: 90px minmax(0, 1fr) auto; }
   header { padding: 15px 20px; }
 }

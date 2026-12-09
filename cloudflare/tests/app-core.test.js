@@ -37,7 +37,7 @@ test("small models remain after regular model candidates", () => {
   );
 });
 
-test("discovery tests every candidate with a short prompt", async () => {
+test("discovery tests every candidate and only returns passing models", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   const progress = [];
@@ -47,6 +47,9 @@ test("discovery tests every candidate with a short prompt", async () => {
       const request = JSON.parse(options.body);
       assert.equal(request.messages[0].content, "Reply OK");
       assert.equal(request.max_tokens, 8);
+      if (request.model === "qwen/qwen3:free") {
+        return new Response("model unavailable", { status: 404 });
+      }
       return new Response(JSON.stringify({
         choices: [{ message: { content: "OK" } }],
       }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -62,11 +65,11 @@ test("discovery tests every candidate with a short prompt", async () => {
     const result = await discoverProvider("openrouter", "test-key", (update) => {
       progress.push(update);
     });
-    assert.deepEqual(result.picks, [
+    assert.deepEqual(result.picks, ["google/gemini-3.1-pro-preview"]);
+    assert.deepEqual(result.candidates, [
       "google/gemini-3.1-pro-preview",
       "qwen/qwen3:free",
     ]);
-    assert.deepEqual(result.candidates, result.picks);
     assert.equal(result.attempted, 2);
     assert.equal(calls.filter((call) => call.method === "GET").length, 1);
     assert.equal(calls.filter((call) => call.method === "POST").length, 2);

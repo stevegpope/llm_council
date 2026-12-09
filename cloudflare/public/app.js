@@ -182,22 +182,17 @@ function addModelOption(spec, checked = selectedSpecs().length < 6, failed = fal
 
 function renderDiscoveryResult(result) {
   const label = "live-test results";
-  const listed = (result.candidates || result.picks || []).length;
+  const listed = result.picks.length;
   addResult(
     $("discoveries"),
     `${result.provider}: ${label}`,
     [...(result.error ? [`Warning: ${result.error}`] : []),
       ...(result.notes || []),
-      `${listed} models added to the list (${result.models} catalog models found)`].join("\n"),
+      `${listed} passing models added (${result.checks} tested; ${result.models} candidates found)`].join("\n"),
     true,
   );
-  for (const model of result.candidates || result.picks || []) {
-    const passed = result.picks.includes(model);
-    addModelOption(
-      `${result.provider}:${model}`,
-      passed && selectedSpecs().length < 6,
-      !passed,
-    );
+  for (const model of result.picks) {
+    addModelOption(`${result.provider}:${model}`, selectedSpecs().length < 6);
   }
 }
 
@@ -279,7 +274,7 @@ async function discover() {
       })));
     results.forEach(renderDiscoveryResult);
     const listed = results.reduce(
-      (total, result) => total + (result.candidates || result.picks || []).length,
+      (total, result) => total + result.picks.length,
       0,
     );
     const catalogCount = results.reduce((total, result) => total + result.models, 0);

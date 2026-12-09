@@ -249,7 +249,7 @@ function compactError(error) {
   return message;
 }
 
-export async function discoverProvider(provider, key, per, mode) {
+export async function discoverProvider(provider, key, mode) {
   const result = {
     provider,
     verification: mode,
@@ -268,20 +268,19 @@ export async function discoverProvider(provider, key, per, mode) {
   }
   const ranked = rankModels(provider, models);
   const ordered = orderedCandidates(provider, ranked);
-  const candidates = per > 1 ? diversify(ordered) : ordered;
+  const candidates = diversify(ordered);
   result.models = ranked.length;
   if (!candidates.length) {
     result.error = "no candidate chat models found";
     return result;
   }
-  result.candidates = candidates.slice(0, per);
-  result.alternates = candidates.slice(per, per + 12);
+  result.candidates = candidates;
   if (mode === "off") {
     result.picks = result.candidates;
     return result;
   }
   if (mode === "catalog") {
-    result.checks = Math.min(candidates.length, per);
+    result.checks = candidates.length;
     result.picks = result.candidates;
     result.notes = result.picks.map((model) =>
       `listed ${model}: live generation and quota not tested`);
@@ -289,7 +288,7 @@ export async function discoverProvider(provider, key, per, mode) {
     return result;
   }
 
-  result.checks = Math.min(candidates.length, Math.max(VERIFY_LIMIT, per * 3));
+  result.checks = Math.min(candidates.length, VERIFY_LIMIT);
   let quotaLimited = false;
   for (const model of candidates.slice(0, result.checks)) {
     result.attempted += 1;
@@ -308,7 +307,6 @@ export async function discoverProvider(provider, key, per, mode) {
       result.notes.push(`FAIL ${model}: ${info}`);
       quotaLimited ||= info.startsWith("model quota/rate limit");
     }
-    if (result.picks.length >= per) break;
   }
   if (!result.picks.length) {
     result.error = "none of the tested candidates worked";
@@ -403,8 +401,8 @@ export async function runCouncil(body) {
   if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 50000) {
     throw new Error("Prompt must contain 1 to 50,000 characters.");
   }
-  if (!Array.isArray(body.models) || body.models.length < 1 || body.models.length > 12) {
-    throw new Error("Select between 1 and 12 models.");
+  if (!Array.isArray(body.models) || body.models.length < 1) {
+    throw new Error("Select at least one model.");
   }
   const timeout = Number(body.timeout ?? 240);
   const concurrency = Number(body.concurrency ?? 4);

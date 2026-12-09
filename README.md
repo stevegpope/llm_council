@@ -13,10 +13,13 @@ Open the local Pages URL printed by Wrangler.
 
 Model discovery offers three validation modes:
 
-- **Live test call** makes a generation request capped at 8 output tokens.
+- **Live test call** makes up to 6 generation requests capped at 8 output tokens.
 - **Catalog only** makes no generation request and uses the provider's model
   listing.
 - **Rank only** selects candidates without validating them.
+
+Discovery adds and selects all ranked candidates. There is no model-count cap
+when running a council.
 
 ## Deploy to Cloudflare Pages
 

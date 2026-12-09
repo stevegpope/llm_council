@@ -50,9 +50,12 @@ test("catalog discovery uses the provider catalog without generation calls", asy
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
-    const result = await discoverProvider("openrouter", "test-key", 1, "catalog");
-    assert.deepEqual(result.picks, ["google/gemini-3.1-pro-preview"]);
-    assert.deepEqual(result.alternates, ["qwen/qwen3:free"]);
+    const result = await discoverProvider("openrouter", "test-key", "catalog");
+    assert.deepEqual(result.picks, [
+      "google/gemini-3.1-pro-preview",
+      "qwen/qwen3:free",
+    ]);
+    assert.deepEqual(result.candidates, result.picks);
     assert.equal(result.verification, "catalog");
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, "GET");
@@ -61,11 +64,11 @@ test("catalog discovery uses the provider catalog without generation calls", asy
   }
 });
 
-test("live discovery keeps all requested candidates in the model list even if calls fail", async () => {
+test("live discovery lists all candidates while testing a bounded sample", async () => {
   const originalFetch = globalThis.fetch;
-  const catalog = Array.from({ length: 12 }, (_, index) => ({
+  const catalog = Array.from({ length: 16 }, (_, index) => ({
     id: `vendor/model-${index + 1}`,
-    created: 12 - index,
+    created: 16 - index,
   }));
   globalThis.fetch = async (url, options) => {
     if (options.method === "POST") {
@@ -77,10 +80,27 @@ test("live discovery keeps all requested candidates in the model list even if ca
     });
   };
   try {
-    const result = await discoverProvider("openrouter", "test-key", 10, "test");
-    assert.equal(result.candidates.length, 10);
+    const result = await discoverProvider("openrouter", "test-key", "test");
+    assert.equal(result.candidates.length, 16);
     assert.equal(result.picks.length, 0);
-    assert.equal(result.attempted, 12);
+    assert.equal(result.attempted, 6);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("council runs more than 12 selected models", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("model unavailable", { status: 404 });
+  try {
+    const result = await runCouncil({
+      keys: { openrouter: "test-key" },
+      prompt: "Reply OK",
+      models: Array.from({ length: 13 }, (_, index) => `openrouter:model-${index + 1}`),
+      timeout: 10,
+      concurrency: 4,
+    });
+    assert.equal(result.results.length, 13);
   } finally {
     globalThis.fetch = originalFetch;
   }

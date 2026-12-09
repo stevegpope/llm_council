@@ -37,12 +37,10 @@
         <h2>Discover models</h2>
         <p class="hint">
           Catalog mode makes no generation calls. Live tests may incur provider charges.
-          At the default 10 models/provider, a live test can make up to 30 calls per provider.
+          A live test makes up to 6 calls per provider.
           Browser-only use depends on each provider allowing cross-origin requests.
         </p>
         <div class="toolbar discovery-controls">
-          <label for="per-provider">Models/provider</label>
-          <input id="per-provider" type="number" value="10" min="1" max="12">
           <label for="verify-mode">Validation</label>
           <select id="verify-mode">
             <option value="catalog" selected>Catalog only</option>
@@ -51,7 +49,7 @@
           </select>
           <button id="discover" class="secondary" type="button">Discover</button>
         </div>
-        <p class="hint">Discovered candidates are added to the list; the first 12 overall are selected by default. After a run with failures, backups are added when available, failed models move to the bottom, and the first 10 healthy models are selected.</p>
+        <p class="hint">All discovered candidates are added and selected by default. After a run with failures, failed models are unchecked and move to the bottom.</p>
         <p id="discover-status" class="status" role="status"></p>
         <div id="discoveries" class="stack"></div>
       </section>

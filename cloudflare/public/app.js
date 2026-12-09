@@ -9,7 +9,6 @@ const DEFAULT_PROMPT = "How many 'r's are in the word strawberry?";
 const DEFAULT_JUDGE = "Auto";
 const DEFAULT_TIMEOUT = 240;
 const $ = (id) => document.getElementById(id);
-const discoveryAlternates = new Map();
 
 function readSettings() {
   try {
@@ -139,7 +138,6 @@ function updateModelCount() {
 
 function clearModelOptions() {
   const root = $("model-options");
-  discoveryAlternates.clear();
   root.replaceChildren();
   const empty = document.createElement("p");
   empty.id = "model-empty";
@@ -149,7 +147,7 @@ function clearModelOptions() {
   updateModelCount();
 }
 
-function addModelOption(spec, checked = selectedSpecs().length < 12, failed = false, before = null) {
+function addModelOption(spec, checked = true, failed = false, before = null) {
   const cleanSpec = spec.trim();
   if (!cleanSpec) return;
   const options = [...$("model-options").querySelectorAll('input[type="checkbox"]')];
@@ -191,9 +189,6 @@ function renderDiscoveryResult(result) {
   for (const model of result.candidates || result.picks || []) {
     addModelOption(`${result.provider}:${model}`);
   }
-  const alternates = discoveryAlternates.get(result.provider) || [];
-  alternates.push(...(result.alternates || []).map((model) => `${result.provider}:${model}`));
-  discoveryAlternates.set(result.provider, alternates);
 }
 
 function selectedSpecs() {
@@ -212,27 +207,11 @@ function moveFailedModelsToBottom() {
   }
 }
 
-function selectFirstGoodModels(limit) {
-  let selected = 0;
+function selectGoodModels() {
   for (const option of $("model-options").querySelectorAll('input[type="checkbox"]')) {
     const healthy = !option.closest(".model-option").classList.contains("failed");
-    option.checked = healthy && selected < limit;
-    if (option.checked) selected += 1;
+    option.checked = healthy;
   }
-}
-
-function takeDiscoveredAlternative(spec) {
-  const separator = spec.indexOf(":");
-  const provider = spec.slice(0, separator).trim().toLowerCase();
-  const alternatives = discoveryAlternates.get(provider) || [];
-  while (alternatives.length) {
-    const candidate = alternatives.shift();
-    const candidateSpec = modelSpecKey(candidate);
-    const exists = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
-      .some((option) => modelSpecKey(option.dataset.spec) === candidateSpec);
-    if (!exists) return candidate;
-  }
-  return null;
 }
 
 async function discover() {
@@ -244,16 +223,12 @@ async function discover() {
   const button = $("discover");
   button.disabled = true;
   try {
-    const per = Number($("per-provider").value);
-    if (!Number.isInteger(per) || per < 1 || per > 12) {
-      throw new Error("Models per provider must be between 1 and 12.");
-    }
     const mode = $("verify-mode").value;
     clearModelOptions();
     $("discoveries").replaceChildren();
     $("discover-status").textContent = `Fetching catalogs for ${Object.keys(keys).length} providers…`;
     const results = await Promise.all(Object.entries(keys).map(([provider, key]) =>
-      discoverProvider(provider, key, per, mode)));
+      discoverProvider(provider, key, mode)));
     results.forEach(renderDiscoveryResult);
     const listed = results.reduce(
       (total, result) => total + (result.candidates || result.picks || []).length,
@@ -288,7 +263,7 @@ function renderRunResult(result) {
 
   let deselected = 0;
   let modelStateChanged = false;
-  const failedEntries = [];
+  let hasFailures = false;
   for (const entry of entries) {
     if (!entry.item) continue;
     const option = [...$("model-options").querySelectorAll('input[type="checkbox"]')]
@@ -296,11 +271,11 @@ function renderRunResult(result) {
     if (!option) continue;
     const row = option.closest(".model-option");
     const failed = Boolean(entry.item.error);
+    hasFailures ||= failed;
     if (row && row.classList.contains("failed") !== failed) modelStateChanged = true;
     if (failed) {
       row?.classList.add("failed");
       if (row) row.title = "Last model call failed. See its result tab for details.";
-      failedEntries.push({ spec: entry.spec, row });
     } else {
       row?.classList.remove("failed");
       row?.removeAttribute("title");
@@ -311,13 +286,9 @@ function renderRunResult(result) {
       modelStateChanged = true;
     }
   }
-  if (failedEntries.length) {
-    for (const { spec, row } of failedEntries) {
-      const alternative = takeDiscoveredAlternative(spec);
-      if (alternative && row) addModelOption(alternative, false, false, row);
-    }
+  if (hasFailures) {
     moveFailedModelsToBottom();
-    selectFirstGoodModels(10);
+    selectGoodModels();
     modelStateChanged = true;
   } else {
     moveFailedModelsToBottom();

@@ -14,7 +14,7 @@
     <button id="clear-data" class="secondary" type="button">Clear saved data</button>
   </header>
   <main>
-    <details class="card" open>
+    <details id="provider-keys-section" class="card">
       <summary class="card-summary">Provider API keys</summary>
       <p class="hint">
         Keys are saved in this browser’s local storage and sent directly from your browser to providers.
@@ -33,7 +33,7 @@
     </details>
 
     <div class="grid">
-      <details class="card" open>
+      <details id="discovery-section" class="card">
         <summary class="card-summary">Discover models</summary>
         <p class="hint">
           Discovery sends every candidate a short test prompt, capped at 8 output tokens.
@@ -52,8 +52,8 @@
         <div id="discoveries" class="stack"></div>
       </details>
 
-      <section class="card">
-        <h2>Models and prompt</h2>
+      <details id="models-section" class="card">
+        <summary class="card-summary">Models and prompt</summary>
         <div class="row-heading">
           <label>Models to run</label>
           <div class="model-selection-actions">
@@ -87,7 +87,7 @@
           <progress id="run-progress" max="1" value="0" aria-label="Council run progress"></progress>
           <p id="run-progress-label" class="muted" role="status"></p>
         </div>
-      </section>
+      </details>
     </div>
 
     <section class="card">

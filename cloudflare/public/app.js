@@ -42,6 +42,12 @@ function readSettings() {
 }
 
 const settings = readSettings();
+const hasSavedModels = settings.models.some(
+  (model) => model && typeof model.spec === "string",
+);
+$("provider-keys-section").open = !Object.keys(settings.keys).length;
+$("discovery-section").open = !hasSavedModels;
+$("models-section").open = !hasSavedModels;
 
 function saveSettings(message = "Saved in this browser.") {
   try {

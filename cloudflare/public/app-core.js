@@ -251,7 +251,6 @@ function compactError(error) {
 export async function discoverProvider(provider, key, onProgress, options = {}) {
   const remembered = options.remembered instanceof Set ? options.remembered : new Set();
   const testTimeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 30000;
-  const retryDelayMs = Number(options.retryDelayMs) >= 0 ? Number(options.retryDelayMs) : 20000;
   const result = {
     provider,
     models: 0,
@@ -293,19 +292,11 @@ export async function discoverProvider(provider, key, onProgress, options = {}) 
   const outcomes = new Map();
   await mapLimit(toTest, 2, async (model) => {
     try {
-      const request = () => queryModel(provider, model, key,
+      const text = await queryModel(provider, model, key,
         "Reply OK", {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           timeoutMs: testTimeoutMs,
         });
-      let text;
-      try {
-        text = await request();
-      } catch (error) {
-        if (!/HTTP 429|quota|rate.?limit/i.test(error?.message || "")) throw error;
-        await sleep(retryDelayMs);
-        text = await request();
-      }
       const clean = text.replace(/<think>.*?<\/think>/gs, "").trim();
       const ok = clean ? /^\W*ok\W*$/i.test(clean) : false;
       const detail = clean ? clean.slice(0, 40) : "empty response";
@@ -344,10 +335,6 @@ function parseSpec(spec) {
     throw new Error(`Invalid model spec: ${spec}`);
   }
   return { provider, model };
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function mapLimit(items, limit, task) {

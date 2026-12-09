@@ -7,7 +7,7 @@ import {
 const STORAGE_KEY = "llm-council-static-v1";
 const DEFAULT_PROMPT = "How many 'r's are in the word strawberry?";
 const DEFAULT_JUDGE = "Auto";
-const DEFAULT_TIMEOUT = 240;
+const DEFAULT_TIMEOUT = 30;
 const KEY_PAGES = {
   openai: "https://platform.openai.com/api-keys",
   gemini: "https://aistudio.google.com/app/apikey",
@@ -366,7 +366,10 @@ async function discover() {
           wizardProgress.setAttribute("value", progressValue);
         }
         wizardProgressLabel.textContent = progressLabel.textContent;
-      }, { remembered: new Set(settings.discovered[provider] || []) })));
+      }, {
+        remembered: new Set(settings.discovered[provider] || []),
+        timeoutMs: settings.timeout * 1000,
+      })));
     results.forEach(renderDiscoveryResult);
     let added = 0;
     let remembered = 0;
@@ -575,6 +578,16 @@ for (const provider of PROVIDERS) {
   }
 }
 buildWizardKeyLinks();
+for (const [selectId, captureId] of [
+  ["key-provider", "key-username"],
+  ["wizard-key-provider", "wizard-username"],
+]) {
+  const select = $(selectId);
+  const capture = $(captureId);
+  const sync = () => { capture.value = select.value; };
+  select.addEventListener("change", sync);
+  sync();
+}
 if (!Object.keys(settings.keys).length) showWizard("key");
 $("prompt").value = settings.prompt;
 $("judge").value = settings.judge;

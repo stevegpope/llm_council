@@ -21,7 +21,20 @@
   <main>
     <div class="grid">
       <details id="models-section" class="card">
-        <summary class="card-summary">Models and prompt</summary>
+        <summary class="card-summary">Prompt</summary>
+        <div class="prompt-run-row">
+          <div class="prompt-input">
+            <label for="prompt">Prompt</label>
+            <textarea id="prompt">How many 'r's are in the word strawberry?</textarea>
+          </div>
+          <button id="run" type="button">Run council</button>
+        </div>
+        <div class="toolbar run-controls">
+          <label for="judge">Judge</label>
+          <input id="judge" type="text" value="Auto">
+          <label for="timeout">Timeout (s)</label>
+          <input id="timeout" type="number" value="30" min="10" max="600">
+        </div>
         <div class="row-heading">
           <label>Models to run</label>
           <div class="model-selection-actions">
@@ -36,20 +49,6 @@
             <p id="model-empty" class="muted">Discover models to populate this list.</p>
           </div>
         </details>
-
-        <div class="prompt-run-row">
-          <div class="prompt-input">
-            <label for="prompt">Prompt</label>
-            <textarea id="prompt">How many 'r's are in the word strawberry?</textarea>
-          </div>
-          <button id="run" type="button">Run council</button>
-        </div>
-        <div class="toolbar run-controls">
-          <label for="judge">Judge</label>
-          <input id="judge" type="text" value="Auto">
-          <label for="timeout">Timeout (s)</label>
-          <input id="timeout" type="number" value="240" min="10" max="600">
-        </div>
         <p id="run-status" class="status" role="status"></p>
         <div id="run-progress-container" class="run-progress" hidden>
           <progress id="run-progress" max="1" value="0" aria-label="Council run progress"></progress>
@@ -94,6 +93,7 @@
         </p>
         <label for="key-provider">Add an API key</label>
         <div class="toolbar key-entry">
+          <input id="key-username" class="username-capture" type="text" autocomplete="username" tabindex="-1" aria-hidden="true">
           <select id="key-provider" aria-label="Provider"></select>
           <input id="key-value" type="password" autocomplete="off" placeholder="Paste API key">
           <button id="add-key" type="button">Add key</button>
@@ -139,6 +139,7 @@
         <h3 class="wizard-heading">1 · Add a provider API key</h3>
         <div id="wizard-key-links" class="wizard-links"></div>
         <div class="toolbar key-entry">
+          <input id="wizard-username" class="username-capture" type="text" autocomplete="username" tabindex="-1" aria-hidden="true">
           <select id="wizard-key-provider" aria-label="Provider"></select>
           <input id="wizard-key-value" type="password" autocomplete="off" placeholder="Paste API key">
           <button id="wizard-add-key" type="button">Add key &amp; discover</button>

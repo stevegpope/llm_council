@@ -75,6 +75,15 @@ button:disabled { opacity: .55; cursor: wait; }
 .provider-row strong { text-transform: capitalize; }
 .provider-row .key-state { color: #9aa8bd; font-size: 12px; }
 .key-entry select { flex: 0 0 180px; }
+.username-capture {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 .key-entry input { flex: 1 1 250px; width: auto; }
 .row-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .model-selection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -83,6 +92,10 @@ button:disabled { opacity: .55; cursor: wait; }
   display: grid;
   gap: 6px;
   margin: 8px 0;
+  max-height: 24rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 .model-list-disclosure { margin-top: 8px; }
 .model-list-disclosure > summary { cursor: pointer; }

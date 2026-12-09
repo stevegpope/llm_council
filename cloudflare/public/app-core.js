@@ -250,6 +250,7 @@ function compactError(error) {
 
 export async function discoverProvider(provider, key, onProgress, options = {}) {
   const remembered = options.remembered instanceof Set ? options.remembered : new Set();
+  const testTimeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 30000;
   const result = {
     provider,
     models: 0,
@@ -294,7 +295,7 @@ export async function discoverProvider(provider, key, onProgress, options = {}) 
       const text = await queryModel(provider, model, key,
         "Reply OK", {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
-          timeoutMs: 120000,
+          timeoutMs: testTimeoutMs,
         });
       const clean = text.replace(/<think>.*?<\/think>/gs, "").trim();
       const ok = /^\W*ok\W*$/i.test(clean);
@@ -412,7 +413,7 @@ export async function runCouncil(body) {
   if (!Array.isArray(body.models) || body.models.length < 1) {
     throw new Error("Select at least one model.");
   }
-  const timeout = Number(body.timeout ?? 240);
+  const timeout = Number(body.timeout ?? 30);
   const concurrency = Number(body.concurrency ?? 4);
   if (!Number.isInteger(timeout) || timeout < 10 || timeout > 600) {
     throw new Error("Timeout must be between 10 and 600 seconds.");

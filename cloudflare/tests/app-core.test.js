@@ -158,6 +158,34 @@ test("discovery reports empty model responses clearly", async () => {
   }
 });
 
+test("discovery retries rate-limited models once", async () => {
+  const originalFetch = globalThis.fetch;
+  let posts = 0;
+  globalThis.fetch = async (url, options) => {
+    if (options.method === "POST") {
+      posts += 1;
+      if (posts === 1) {
+        return new Response('{"error":{"message":"rate limit exceeded"}}',
+          { status: 429, headers: { "Content-Type": "application/json" } });
+      }
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "OK" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      data: [{ id: "vendor/model-1", created: 1 }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const result = await discoverProvider("openrouter", "test-key", undefined,
+      { retryDelayMs: 1 });
+    assert.deepEqual(result.picks, ["vendor/model-1"]);
+    assert.equal(posts, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("council runs more than 12 selected models", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("model unavailable", { status: 404 });

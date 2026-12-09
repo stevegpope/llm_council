@@ -1,9 +1,5 @@
-.env
-consensus.md
-llms.txt.bak
 __pycache__/*
 build/*
 .vscode
-results/*
 node_modules/
 .wrangler/

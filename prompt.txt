@@ -1,4 +1,0 @@
-I am starting a business called Clean Break to move static client websites off expensive hosting and onto CloudFlare Pages (for non-technical people). I offer an optional service where I move their domain name as well to CloudFlare. I plan to ask them to create a builder.io account of their own (non-negotiable), which will connect to a github repo (negotiable). That repo will auto-merge PRs which then get deployed to CloudFlare Pages.
-
-Questions:
-- Can I create a one-click "migration wizard" for the client that can help him create his CloudFlare, GitHub, and Builder.io accounts with an empty site repo and me added as admin?

@@ -3,4 +3,3 @@ build/*
 .vscode
 node_modules/
 .wrangler/
-.aider*

@@ -400,15 +400,18 @@ ${blocks}
 Produce a consensus report in Markdown with these sections:
 
 ## Consensus answer
-The best single answer, built from what the models agree on. Resolve minor
-differences sensibly. Be complete enough to stand alone.
+The best single answer, built from what the models agree on. Do not draw
+on points of disagreement unless the disagreement is a single outlier —
+when exactly one model dissents from the rest, its unique point may be
+worth including. Otherwise the consensus should reflect the majority.
 
 ## Points of agreement
 What most or all models agree on.
 
 ## Points of disagreement
-Where models differ, who said what, and which position seems best supported
-(and why). If one model made a unique, valuable point, include it here.
+Where models differ, who said what, and whether the dissent is a single
+outlier or a wider split. If one model made a unique, valuable point,
+include it here.
 
 ## Possible errors
 Any claims that look wrong, unsupported, or hallucinated, and which model made them.

@@ -1,0 +1,5 @@
+{
+  "name": "LLM Council",
+  "description": "Browser-only web app for running and comparing LLMs through provider APIs and synthesizing a consensus answer.",
+  "requestFramePermissions": []
+}

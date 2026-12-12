@@ -110,9 +110,8 @@
         </p>
         <label for="key-provider">Add an API key</label>
         <div class="toolbar key-entry">
-          <input id="key-username" class="username-capture" type="text" autocomplete="username" tabindex="-1" aria-hidden="true">
           <select id="key-provider" aria-label="Provider"></select>
-          <input id="key-value" type="password" autocomplete="off" placeholder="Paste API key">
+          <input id="key-value" type="text" class="masked-input" autocomplete="off" placeholder="Paste API key" spellcheck="false">
           <button id="add-key" type="button">Add key</button>
         </div>
         <p class="hint">Choose a provider, paste its key, then select “Add key”. Adding a key again replaces the saved key.</p>
@@ -157,9 +156,8 @@
         <h3 class="wizard-heading">1 · Add a provider API key</h3>
         <div id="wizard-key-links" class="wizard-links"></div>
         <div class="toolbar key-entry">
-          <input id="wizard-username" class="username-capture" type="text" autocomplete="username" tabindex="-1" aria-hidden="true">
           <select id="wizard-key-provider" aria-label="Provider"></select>
-          <input id="wizard-key-value" type="password" autocomplete="off" placeholder="Paste API key">
+          <input id="wizard-key-value" type="text" class="masked-input" autocomplete="off" placeholder="Paste API key" spellcheck="false">
           <button id="wizard-add-key" type="button">Add key &amp; discover</button>
         </div>
         <p class="hint">The key is sent only from this browser to the provider and saved in this browser's local storage.</p>

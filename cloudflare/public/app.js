@@ -740,16 +740,6 @@ for (const provider of PROVIDERS) {
   }
 }
 buildWizardKeyLinks();
-for (const [selectId, captureId] of [
-  ["key-provider", "key-username"],
-  ["wizard-key-provider", "wizard-username"],
-]) {
-  const select = $(selectId);
-  const capture = $(captureId);
-  const sync = () => { capture.value = select.value; };
-  select.addEventListener("change", sync);
-  sync();
-}
 if (!Object.keys(settings.keys).length) showWizard("key");
 $("prompt").value = settings.prompt;
 $("timeout").value = String(settings.timeout);

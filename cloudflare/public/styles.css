@@ -66,6 +66,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .toolbar label { margin: 0; }
 .toolbar input[type="number"] { width: 82px; }
 .toolbar input[type="text"] { width: 220px; }
+.toolbar select#judge { min-width: 280px; max-width: 100%; }
 .hint, .muted { color: #9aa8bd; font-size: 13px; }
 .status { min-height: 22px; margin: 8px 0 0; color: #ffcf70; }
 .provider-list, .stack { display: grid; gap: 8px; }
@@ -161,6 +162,40 @@ button:disabled { opacity: .55; cursor: wait; }
   text-underline-offset: 2px;
 }
 .result-link:hover { background: #354c7b; }
+.md-body { margin-top: 8px; font-size: 14px; }
+.md-body > :first-child { margin-top: 0; }
+.md-body > :last-child { margin-bottom: 0; }
+.md-body p, .md-body ul, .md-body ol, .md-body blockquote, .md-body pre, .md-body hr {
+  margin: 8px 0;
+}
+.md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: #c4d2ff;
+}
+.md-body ul, .md-body ol { padding-left: 22px; }
+.md-body li { margin: 3px 0; }
+.md-body blockquote {
+  padding: 2px 12px;
+  border-left: 3px solid #526da8;
+  color: #aebbd0;
+}
+.md-body code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #26314a;
+  font: 12.5px/1.5 ui-monospace, monospace;
+}
+.md-body pre {
+  padding: 10px 12px;
+  border: 1px solid #293242;
+  border-radius: 7px;
+  background: #0b0f16;
+  overflow-x: auto;
+}
+.md-body pre code { padding: 0; background: none; }
+.md-body hr { border: 0; border-top: 1px solid #293242; }
+.md-body a { color: #9bb3ff; }
 .result-tabs {
   display: flex;
   flex-wrap: wrap;

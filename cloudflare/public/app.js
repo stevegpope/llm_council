@@ -1,12 +1,13 @@
 import {
   PROVIDERS,
   discoverProvider,
+  judgeStrength,
   runCouncil,
 } from "./app-core.js";
 
 const STORAGE_KEY = "llm-council-static-v1";
 const DEFAULT_PROMPT = "How many 'r's are in the word strawberry?";
-const DEFAULT_JUDGE = "Auto";
+const DEFAULT_JUDGE = "";
 const DEFAULT_TIMEOUT = 30;
 const KEY_PAGES = {
   openai: "https://platform.openai.com/api-keys",
@@ -129,7 +130,7 @@ function buildWizardKeyLinks() {
   }
 }
 
-function addResult(root, title, detail = "", collapsible = false) {
+function addResult(root, title, detail = "", collapsible = false, markdown = false) {
   const card = document.createElement(collapsible ? "details" : "article");
   card.className = "result";
   const heading = document.createElement("strong");
@@ -141,7 +142,9 @@ function addResult(root, title, detail = "", collapsible = false) {
   } else {
     card.append(heading);
   }
-  if (detail) {
+  if (detail && markdown) {
+    card.append(renderMarkdown(detail));
+  } else if (detail) {
     const content = document.createElement("pre");
     const urls = /https?:\/\/[^\s"'<>]+/g;
     let offset = 0;
@@ -167,6 +170,132 @@ function addResult(root, title, detail = "", collapsible = false) {
     card.append(content);
   }
   root.append(card);
+}
+
+const INLINE_PATTERN = /`([^`\n]+)`|\*\*(.+?)\*\*|\*([^*\n]+?)\*|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g;
+
+function appendInline(parent, text) {
+  let offset = 0;
+  for (const match of text.matchAll(INLINE_PATTERN)) {
+    if (match.index > offset) {
+      parent.append(document.createTextNode(text.slice(offset, match.index)));
+    }
+    if (match[1] != null) {
+      const code = document.createElement("code");
+      code.textContent = match[1];
+      parent.append(code);
+    } else if (match[2] != null) {
+      const strong = document.createElement("strong");
+      appendInline(strong, match[2]);
+      parent.append(strong);
+    } else if (match[3] != null) {
+      const em = document.createElement("em");
+      appendInline(em, match[3]);
+      parent.append(em);
+    } else {
+      const link = document.createElement("a");
+      link.href = match[6];
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = match[5];
+      parent.append(link);
+    }
+    offset = match.index + match[0].length;
+  }
+  if (offset < text.length) parent.append(document.createTextNode(text.slice(offset)));
+}
+
+function isMarkdownBlockStart(line) {
+  return /^\s*(#{1,6}\s|```|[-*+]\s|\d+[.)]\s|>|\*{3,}\s*$|-{3,}\s*$|_{3,}\s*$)/.test(line);
+}
+
+function renderMarkdown(source) {
+  const body = document.createElement("div");
+  body.className = "md-body";
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    const fence = line.match(/^\s*```/);
+    if (fence) {
+      const buffer = [];
+      index += 1;
+      while (index < lines.length && !/^\s*```/.test(lines[index])) {
+        buffer.push(lines[index]);
+        index += 1;
+      }
+      index += 1;
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = buffer.join("\n");
+      pre.append(code);
+      body.append(pre);
+      continue;
+    }
+
+    const heading = line.match(/^\s*(#{1,6})\s+(.*)$/);
+    if (heading) {
+      const level = Math.min(heading[1].length + 1, 6);
+      const element = document.createElement(`h${level}`);
+      appendInline(element, heading[2].trim());
+      body.append(element);
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      body.append(document.createElement("hr"));
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*>/.test(line)) {
+      const quote = [];
+      while (index < lines.length && /^\s*>/.test(lines[index])) {
+        quote.push(lines[index].replace(/^\s*>\s?/, ""));
+        index += 1;
+      }
+      const element = document.createElement("blockquote");
+      const paragraph = document.createElement("p");
+      appendInline(paragraph, quote.join(" ").trim());
+      element.append(paragraph);
+      body.append(element);
+      continue;
+    }
+
+    const unordered = /^\s*[-*+]\s+/.test(line);
+    const ordered = /^\s*\d+[.)]\s+/.test(line);
+    if (unordered || ordered) {
+      const list = document.createElement(unordered ? "ul" : "ol");
+      const itemPattern = unordered ? /^\s*[-*+]\s+(.*)$/ : /^\s*\d+[.)]\s+(.*)$/;
+      while (index < lines.length) {
+        const item = lines[index].match(itemPattern);
+        if (!item) break;
+        const li = document.createElement("li");
+        appendInline(li, item[1]);
+        list.append(li);
+        index += 1;
+      }
+      body.append(list);
+      continue;
+    }
+
+    const paragraph = [];
+    while (index < lines.length && lines[index].trim()
+        && !isMarkdownBlockStart(lines[index])) {
+      paragraph.push(lines[index].trim());
+      index += 1;
+    }
+    const element = document.createElement("p");
+    appendInline(element, paragraph.join(" "));
+    body.append(element);
+  }
+  return body;
 }
 
 function renderProviders() {
@@ -250,6 +379,42 @@ function addModelOption(spec, checked = selectedSpecs().length < 6, failed = fal
   label.append(checkbox, name);
   $("model-options").insertBefore(label, before);
   updateModelCount();
+  syncJudgeSelect();
+}
+
+function syncJudgeSelect() {
+  const select = $("judge");
+  const specs = [...new Set(
+    [...$("model-options").querySelectorAll('input[type="checkbox"]')]
+      .map((option) => option.dataset.spec),
+  )].sort((left, right) => (judgeStrength(right) ?? -1) - (judgeStrength(left) ?? -1));
+  const wanted = typeof settings.judge === "string" ? settings.judge.trim() : "";
+  const wantedKey = wanted && wanted.toLowerCase() !== "auto" ? modelSpecKey(wanted) : "";
+
+  select.replaceChildren();
+  for (const spec of specs) {
+    const option = document.createElement("option");
+    option.value = spec;
+    option.textContent = spec;
+    select.append(option);
+  }
+  if (!specs.length) {
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "No models discovered";
+    empty.disabled = true;
+    select.append(empty);
+  }
+
+  if (wantedKey) {
+    const match = [...select.options].find(
+      (option) => modelSpecKey(option.value) === wantedKey);
+    if (match) {
+      select.value = match.value;
+      return;
+    }
+  }
+  select.value = specs.length ? specs[0] : "";
 }
 
 function renderDiscoveryResult(result) {
@@ -485,7 +650,7 @@ function renderRunResult(result) {
     panel.hidden = true;
     if (entry.consensus) {
       const title = result.consensus ? `Consensus · ${result.judge}` : "Consensus unavailable";
-      addResult(panel, title, result.consensus || "No judge returned a consensus response.");
+      addResult(panel, title, result.consensus || "No judge returned a consensus response.", false, true);
       for (const item of result.judgeErrors || []) {
         addResult(panel, `Judge ${item.spec} failed`, item.error);
       }
@@ -587,13 +752,13 @@ for (const [selectId, captureId] of [
 }
 if (!Object.keys(settings.keys).length) showWizard("key");
 $("prompt").value = settings.prompt;
-$("judge").value = settings.judge;
 $("timeout").value = String(settings.timeout);
 for (const model of settings.models) {
   if (model && typeof model.spec === "string") {
     addModelOption(model.spec, model.checked !== false, model.failed === true);
   }
 }
+syncJudgeSelect();
 
 $("add-key").addEventListener("click", () => {
   const provider = $("key-provider").value;
@@ -611,7 +776,7 @@ $("prompt").addEventListener("change", () => {
   settings.prompt = $("prompt").value;
   saveSettings("Prompt saved in this browser.");
 });
-$("judge").addEventListener("input", () => {
+$("judge").addEventListener("change", () => {
   settings.judge = $("judge").value;
   saveSettings("Judge saved in this browser.");
 });
@@ -666,20 +831,6 @@ document.addEventListener("keydown", (event) => {
 $("select-all-models").addEventListener("click", () => setModelSelection(true));
 $("select-no-models").addEventListener("click", () => setModelSelection(false));
 $("run").addEventListener("click", run);
-$("prompt").addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    run();
-  }
-});
-for (const id of ["judge", "timeout"]) {
-  $(id).addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      run();
-    }
-  });
-}
 $("clear-data").addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);
   window.location.reload();

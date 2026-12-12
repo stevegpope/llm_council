@@ -43,9 +43,9 @@
         </div>
         <div class="toolbar run-controls">
           <label for="judge">Judge</label>
-          <input id="judge" type="text" value="Auto">
+          <select id="judge" aria-label="Judge model"></select>
           <label for="timeout">Timeout (s)</label>
-          <input id="timeout" type="number" value="30" min="10" max="600">
+          <input id="timeout" type="number" value="30" min="10" max="600" autocomplete="off" inputmode="numeric">
         </div>
         <div class="row-heading">
           <label>Models to run</label>

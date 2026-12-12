@@ -353,7 +353,7 @@ const WEAK_JUDGE = /translate|calibrat|riva|(?<![a-z])ising|nano|bolt|(?<![a-z])
 const STRONG_JUDGE = /ultra|large|opus|sonnet|gpt-5|grok-4|kimi|glm-\d|(?<![a-z])pro(?![a-z])|max|405b/i;
 const MODEL_SIZE = /(?<![a-z\d.])(\d+(?:\.\d+)?)(t|b)\b/gi;
 
-function judgeStrength(spec) {
+export function judgeStrength(spec) {
   const model = spec.slice(spec.indexOf(":") + 1);
   if (WEAK_JUDGE.test(model)) return null;
   const sizes = [...model.matchAll(MODEL_SIZE)]
